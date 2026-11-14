@@ -286,7 +286,12 @@ class TestEstateDashboard(unittest.TestCase):
             targets = [t for t in panel.get("targets", []) if t.get("expr") == expr]
             if targets and targets[0].get("instant") and "now()" not in expr:
                 self.assertIn("@ (${__from} / 1000)", expr, f"panel {panel['id']}: period start anchor")
-                self.assertIn("@ (${__to} / 1000)", expr, f"panel {panel['id']}: period end anchor")
+                if targets[0].get("legendFormat") == "Before":
+                    # The equally long period just before the picked one: it ends where the picked one starts.
+                    self.assertIn("@ ((2 * ${__from} - ${__to}) / 1000)", expr, f"panel {panel['id']}: earlier start")
+                    self.assertNotIn("@ (${__to} / 1000)", expr, f"panel {panel['id']}: must end at the period start")
+                else:
+                    self.assertIn("@ (${__to} / 1000)", expr, f"panel {panel['id']}: period end anchor")
 
     def test_header_cards_are_instant_and_live_cards_pin_now(self):
         cards = [p for p in self.dash["panels"] if p.get("type") == "stat" and p["gridPos"]["y"] == 0]
@@ -317,6 +322,15 @@ class TestEstateDashboard(unittest.TestCase):
         for panel, expr in _exprs(self.dash):
             if re.search(r"aiobs_codex_(limit_\w+|credits_balance)", expr):
                 self.assertNotRegex(expr, r"\]\)\s*@ now\(\)", f"panel {panel['id']}: put @ now() inside the window")
+
+    def test_pipeline_pins_each_source_window_without_outer_subquery(self):
+        expr = next(t["expr"] for p in self.dash["panels"] for t in p.get("targets", [])
+                    if t.get("legendFormat") == "Pipeline")
+        windows = re.findall(r"last_over_time\(([^)]+)\)", expr)
+        self.assertEqual(len(windows), 4)
+        for window in windows:
+            self.assertRegex(window, r"\[(20m|30d|2m)\] @ now\($")
+        self.assertNotRegex(expr, r"\)\s*@\s*now\(\)")
 
     def test_value_includes_openrouter_real_spend(self):
         value = next(t["expr"] for p in self.dash["panels"] for t in p.get("targets", [])
@@ -366,12 +380,59 @@ class TestEstateDashboard(unittest.TestCase):
                 self.assertIn('group_left() (',expr)
                 self.assertIn('unless on(provider,model)',expr)
                 self.assertIn('"speed", "unknown"',expr)
-                self.assertEqual(panel['options']['namePlacement'],'top')
+                self.assertEqual(panel['type'], 'table')
+
+    def test_speed_tables_show_every_model_with_a_named_speed(self):
+        panels = {p['id']: p for p in self.dash['panels']}
+        for pid in (318, 319, 320):
+            panel = panels[pid]
+            columns = {o['matcher']['options']: {q['id']: q['value'] for q in o['properties']}
+                       for o in panel['fieldConfig']['overrides']}
+            self.assertEqual(columns['Speed']['custom.cellOptions'], {'type': 'pill'})
+            shown = columns['Speed']['mappings'][0]['options']
+            for speed, label in (('standard', 'Standard'), ('fast', 'Fast'), ('ultrafast', 'Ultrafast'),
+                                 ('unknown', 'no tag')):
+                self.assertEqual(shown[speed]['text'], label)
+                self.assertEqual(shown[label]['color'], shown[speed]['color'], 'a pill is coloured by its text')
+            self.assertFalse(any(t['id'] == 'limit' for t in panel['transformations']), 'no model may be cut off')
+        # Codex: every model, not only the ones the speed feed covers; the rest appear under no tag.
+        codex = panels[318]['targets'][0]['expr']
+        self.assertNotIn('model=~"gpt', codex)
+        self.assertIn('unless on(model)', codex)
+        self.assertIn('"speed", "unknown"', codex)
+
+    def test_models_pricing_tells_a_part_estimate_from_a_full_one(self):
+        panel = next(p for p in self.dash['panels'] if p.get('title') == 'Models')
+        pricing = next(t['expr'] for t in panel['targets'] if t['refId'] == 'F')
+        self.assertIn('>= 0.995) * 0 + 1', pricing)
+        self.assertIn('< 0.995) * 0 + 3', pricing)
+        shown = next(q['value'] for o in panel['fieldConfig']['overrides'] if o['matcher']['options'] == 'Pricing'
+                     for q in o['properties'] if q['id'] == 'mappings')[0]['options']
+        self.assertEqual({k: v['text'] for k, v in shown.items()},
+                         {'1': 'estimate', '2': 'real spend', '3': 'part estimate'})
+
+    def test_grok_plan_card_is_pinned_to_now_inside_the_window(self):
+        panel = next(p for p in self.dash['panels'] if p.get('title') == 'Grok bots plan')
+        for target in panel['targets']:
+            self.assertTrue(target.get('instant'))
+            self.assertRegex(target['expr'], r'aiobs_grok_plan_\w+\{window="weekly"\}\[2h\] @ now\(\)\)')
+            self.assertNotRegex(target['expr'], r'\]\)\s*@ now\(\)')
+
+    def test_clients_are_shown_by_their_everyday_names(self):
+        names = {'claude-code': 'Claude Code', 'codex': 'Codex', 'droid': 'Droid', 'openrouter': 'OpenRouter'}
+        for title in ('API value per day', 'By client', 'Tokens per day'):
+            panel = next(p for p in self.dash['panels'] if p.get('title') == title)
+            shown = {o['matcher']['options']: q['value'] for o in panel['fieldConfig']['overrides']
+                     for q in o['properties'] if q['id'] == 'displayName'}
+            for raw, name in names.items():
+                self.assertEqual(shown.get(raw), name, f'{title}: {raw}')
 
     def test_panels_exist(self):
         titles = {p.get("title") for p in _walk(self.dash["panels"])}
-        for title in ("API value per day", "By provider", "Models", "API value per day by model",
-                      "Tokens per day", "Tokens by kind", "Codex speed mix", "Codex by model & speed", "Claude Code by model & speed", "Droid by model & speed", "Codex weekly limit & credits",
+        for title in ("API value per day", "By client", "Models", "API value per day by model",
+                      "Tokens per day", "Tokens by kind", "Codex speed mix", "Codex by model & speed",
+                      "Claude Code by model & speed", "Droid by model & speed", "Codex weekly limit used",
+                      "Codex credits", "Grok bots plan", "At official prices", "About these numbers",
                       "Local GPU & inference", "Pipeline & Hermes", "Estate Timeline", "Collector Lanes"):
             self.assertIn(title, titles)
 
@@ -382,7 +443,7 @@ class TestEstateDashboard(unittest.TestCase):
 
     def test_secondary_sections_are_collapsed_rows(self):
         rows = {p["title"]: p for p in self.dash["panels"] if p.get("type") == "row"}
-        for title in ("Local GPU & inference", "Pipeline & Hermes"):
+        for title in ("Local GPU & inference", "Pipeline & Hermes", "About these numbers"):
             self.assertTrue(rows[title]["collapsed"], title)
             self.assertTrue(rows[title]["panels"], title)
 

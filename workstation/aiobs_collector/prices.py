@@ -4,8 +4,8 @@ Spec: docs/superpowers/specs/2026-10-05-aiobs-list-value-readable-dashboard-desi
 
 Rates are USD per million tokens, copied from the vendors' own pricing pages:
 
-    Anthropic  https://platform.claude.com/docs/en/about-claude/pricing  (fetched 2026-10-05)
-    OpenAI     https://developers.openai.com/api/docs/pricing            (fetched 2026-10-05)
+    Anthropic  https://platform.claude.com/docs/en/about-claude/pricing  (fetched 2026-10-05; rechecked 2026-11-14)
+    OpenAI     https://developers.openai.com/api/docs/pricing            (fetched 2026-10-05; rechecked 2026-11-14)
     OpenAI     https://developers.openai.com/api/docs/models/gpt-5.6-luna (fetched 2026-10-15)
     Moonshot   https://platform.kimi.ai/docs/pricing/chat                (fetched 2026-10-15)
     OpenAI     https://learn.chatgpt.com/docs/agent-configuration/speed  (fetched 2026-10-20)
@@ -67,7 +67,9 @@ TABLE = {
     "claude-fable-5-1": (_anthropic(10, 50, read=0.025),),
     "claude-mythos-5-1": (_anthropic(10, 50, read=0.025),),
     "claude-opus-5-5": (_anthropic(4, 20, read=0.05, fast=2.0),),
-    "claude-sonnet-5-5": (_anthropic(2, 10),),
+    # Sonnet 5.5 cache reads are 0.05x input ($0.10), not 0.1x: official pricing page checked
+    # 2026-11-14. The corrected entry starts on the oldest day not yet frozen.
+    "claude-sonnet-5-5": (_anthropic(2, 10), Rate(2, 10, 0.10, 2.5, 4.0, since="2026-11-13")),
     # Haiku 5.5 official overview/pricing fetched 2026-10-07.
     # All token categories cost 5x when the request prompt exceeds 100K.
     "claude-haiku-5-5": (Rate(0.10, 0.50, 0.01, 0.125, 0.20,

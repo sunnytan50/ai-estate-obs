@@ -757,6 +757,14 @@ class NewLaneWiringTests(unittest.TestCase):
             sample = Sample(metric=metric, labels={}, value=1.0, ts_ms=1)
             self.assertEqual(main_mod._lane_for_sample(sample), "codex-limits", metric)
 
+    def test_grok_plan_lane_is_known_and_owns_its_metrics(self):
+        lanes = main_mod._build_lanes({"AIOBS_LANES": "grok-plan"})
+        self.assertEqual([lane.name for lane in lanes], ["grok-plan"])
+        for metric in ("aiobs_grok_plan_used_ratio", "aiobs_grok_plan_resets_at_seconds",
+                       "aiobs_grok_plan_observed_at_seconds"):
+            sample = Sample(metric=metric, labels={"window": "weekly"}, value=1.0, ts_ms=1)
+            self.assertEqual(main_mod._lane_for_sample(sample), "grok-plan", metric)
+
 
 class UsageGraceWindowTests(unittest.TestCase):
     """The usage lane recomputes yesterday until it freezes; a correction must reach yesterday's point."""

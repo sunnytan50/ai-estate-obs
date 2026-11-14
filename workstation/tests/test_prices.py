@@ -111,6 +111,12 @@ class RateTableTests(unittest.TestCase):
         self.assertEqual(rate_for("claude-opus-4-8", DAY).multiplier("fast"), 2.0)
         self.assertEqual(rate_for("claude-opus-4-7", DAY).multiplier("fast"), 1.0)
 
+    def test_sonnet_55_cache_read_is_a_twentieth_of_input_from_2026_11_13(self):
+        self.assertEqual(rate_for("claude-sonnet-5-5", "2026-11-13").cache_read, 0.10)
+        self.assertEqual(rate_for("claude-sonnet-5-5", "2026-11-12").cache_read, 0.20)  # frozen days keep theirs
+        new = rate_for("claude-sonnet-5-5", "2026-11-14")
+        self.assertEqual((new.input, new.output, new.cache_write_5m, new.cache_write_1h), (2, 10, 2.5, 4.0))
+
     def test_since_picks_the_entry_in_force_that_day(self):
         table = {"m": (Rate(1, 1, 1, 1, 1, since="2026-01-01"), Rate(2, 2, 2, 2, 2, since="2026-10-01"))}
         with patch.dict(prices.TABLE, table):

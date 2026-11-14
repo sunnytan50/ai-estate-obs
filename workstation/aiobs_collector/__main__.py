@@ -41,6 +41,7 @@ from aiobs_collector.lane_openrouter import OpenRouterLane
 from aiobs_collector.lane_client_speed import ClientSpeedLane, METRICS as CLIENT_SPEED_METRICS
 from aiobs_collector.lane_codex_speed import CodexSpeedLane, TOKENS, ALLOWANCE, CREDITS, VALUE as SPEED_VALUE
 from aiobs_collector.lane_codex_limits import CodexLimitsLane, LIMIT_METRICS
+from aiobs_collector.lane_grok_plan import GrokPlanLane, PLAN_METRICS
 from aiobs_collector.lane_tokscale import TokscaleLane, clear_tokscale_graph_cache
 from aiobs_collector.lane_usage import USAGE_METRICS, UsageLane
 from aiobs_collector.monotonic import apply_monotonic, fetch_peaks, seed_offsets_from_peaks
@@ -57,7 +58,8 @@ from aiobs_collector.receipt import (
 # passed later, to .collect(cfg, state), not to __init__.
 _KNOWN_LANES = {"tokscale": TokscaleLane, "openrouter": OpenRouterLane,
                 "codex-speed": CodexSpeedLane, "usage": UsageLane,
-                "codex-limits": CodexLimitsLane, "client-speed": ClientSpeedLane}
+                "codex-limits": CodexLimitsLane, "client-speed": ClientSpeedLane,
+                "grok-plan": GrokPlanLane}
 
 # These two are the run_lanes harness's own self-health samples (Task 8):
 # always timestamped `now_ms` on every run, never part of a lane's day-
@@ -127,6 +129,8 @@ def _lane_for_sample(sample) -> "str | None":
         return "usage"
     if sample.metric in LIMIT_METRICS:
         return "codex-limits"
+    if sample.metric in PLAN_METRICS:
+        return "grok-plan"
     provider = sample.labels.get("provider")
     if provider is None:
         return None

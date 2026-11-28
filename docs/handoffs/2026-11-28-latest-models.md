@@ -46,7 +46,8 @@ Sources fetched 2026-11-28 (Firecrawl, live):
   scheduled run on the new code was HEALTHY (377 samples, no failed lanes). Preview
   (`aiobs-estate-preview`) screenshotted at 1920 and 1440, then deleted from the hub (404 confirmed).
 - Check: for GPT-6.2 Astra the usage value equals the speed feed for today ($132.83) and since 27 Nov ($190.28).
-- Not committed, not pushed. The repo is public: scrub before any push.
+- Committed as 7c5e59c and pushed to `main` on 2026-11-28 at the owner's go ("Commit and push it"), after a
+  public-repo scrub. The push also carried fbd8bb4 (the 11-14 readability work), which was committed but unpushed.
 
 ## Limits the owner should know
 
@@ -78,7 +79,7 @@ Sources fetched 2026-11-28 (Firecrawl, live):
 
 ## Open
 
-- Owner decision: commit and push (this change set, plus the older uncommitted `com.aiobs.collector.plist.tmpl`
-  edit and the untracked 11-11 handoff, which are not part of this work).
+- Still uncommitted, not part of this work: the `com.aiobs.collector.plist.tmpl` edit and the untracked 11-11
+  handoff. Owner decision.
 - Possible next steps, not done: confirm Gemini 4 Neon's tiers and price it; value Terra and 6.2 Sol days from the
   request-level speed feed.

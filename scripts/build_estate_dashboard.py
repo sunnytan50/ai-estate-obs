@@ -46,21 +46,27 @@ COLORS = {"claude-code": "#d95926", "codex": "#3987e5", "droid": "#199e70",
 CLIENT_NAMES = {"claude-code": "Claude Code", "codex": "Codex", "droid": "Droid",
                 "grok": "Grok CLI", "openrouter": "OpenRouter"}
 # Codex models with speed tiers in the token speed mix.
-SPEED_MODELS = {"gpt-6-astra": "Astra", "gpt-6.1-sol": "Sol", "gpt-6.1-terra": "Terra"}
+# The names carry the version: two Astras and two Sols are in use.
+SPEED_MODELS = {"gpt-6.2-astra": "Astra 6.2", "gpt-6.2-sol": "Sol 6.2", "gpt-6-astra": "Astra 6",
+                "gpt-6.1-sol": "Sol 6.1", "gpt-6.1-terra": "Terra 6.1"}
 # One cyan ramp, dim to bright: the brighter the pill, the dearer the tier.
 SPEEDS = {"standard": ("Standard", "#48626e"), "fast": ("Fast", "#1f93b5"),
           "ultrafast": ("Ultrafast", "#63d6f5"), "unknown": ("no tag", "#55534e")}
 # Model id (as a regex fragment; Droid writes dots as hyphens) -> the name people use.
 MODEL_NAMES = {
     "claude-fable-5-2": "Fable 5.2", "claude-fable-5-1": "Fable 5.1", "claude-fable-5": "Fable 5",
-    "claude-mythos-5-1": "Mythos 5.1", "claude-opus-5-5": "Opus 5.5", "claude-opus-5": "Opus 5",
+    "claude-mythos-5-2": "Mythos 5.2", "claude-mythos-5-1": "Mythos 5.1", "claude-opus-5-5": "Opus 5.5", "claude-opus-5": "Opus 5",
     "claude-opus-4-8": "Opus 4.8", "claude-opus-4-7": "Opus 4.7", "claude-sonnet-5-5": "Sonnet 5.5",
     "claude-sonnet-5": "Sonnet 5", "claude-sonnet-4-5": "Sonnet 4.5", "claude-haiku-5-5": "Haiku 5.5",
     "claude-haiku-4-5": "Haiku 4.5", "claude-haiku-3-5": "Haiku 3.5",
+    "gpt-6[.-]2-astra": "GPT-6.2 Astra", "gpt-6[.-]2-sol": "GPT-6.2 Sol", "gpt-6-sol": "GPT-6 Sol",
+    "codex-auto-review": "Auto-review",
     "gpt-6-astra": "GPT-6 Astra", "gpt-6-luna": "GPT-6 Luna", "gpt-6[.-]1-sol": "GPT-6.1 Sol",
     "gpt-6[.-]1-terra": "GPT-6.1 Terra", "gpt-5[.-]6-sol": "GPT-5.6 Sol", "gpt-5[.-]6-luna": "GPT-5.6 Luna",
     "gpt-5[.-]5": "GPT-5.5", "gpt-5[.-]4": "GPT-5.4", "gpt-5[.-]3-codex": "GPT-5.3 Codex",
-    "kimi-k3": "Kimi K3", "kimi-k3[.-]1-pro": "Kimi K3.1 Pro", "glm-5[.-]3": "GLM 5.3",
+    "kimi-k3": "Kimi K3", "kimi-k3[.-]1-pro": "Kimi K3.1 Pro", "glm-5[.-]3": "GLM 5.3", "glm-5[.-]2": "GLM 5.2",
+    "gemini-4-neon": "Gemini 4 Neon", "gemini-4-carbon": "Gemini 4 Carbon",
+    "gemini-4-hydrogen": "Gemini 4 Hydrogen", "deepseek-v4-pro": "DeepSeek V4 Pro",
     "deepseek-v4[.-]1-flash(?:-\\d+)?": "DeepSeek V4.1 Flash",
 }
 ACCENT, MUTED, GOOD, WARN, BAD = "#5fb7d4", "#898781", "#0ca30c", "#e0b400", "#d03b3b"
@@ -116,8 +122,9 @@ TEXT = {
     "tokens_day": "Tokens per local day by client.",
     "kinds": "Where this period's tokens went. Cache reads are context re-sent from the provider's cache, billed "
              "at a fraction of the input price.",
-    "speed": "Tokens by speed for GPT-6 Astra, GPT-6.1 Sol and GPT-6.1 Terra. Terra supports Standard and Fast; "
-             "Astra and Sol also support Ultrafast. Missing speed metadata is labelled no tag.",
+    "speed": "Tokens by speed for GPT-6.2 Astra, GPT-6.2 Sol, GPT-6 Astra, GPT-6.1 Sol and GPT-6.1 Terra. Terra "
+             "supports Standard and Fast; the others also support Ultrafast. Missing speed metadata is "
+             "labelled no tag. Shows the seven biggest; Codex by model & speed has them all.",
     "codex_speed": "Every Codex model this period, split by speed. Each model's total from Models is split "
                    "using its speed-tagged API value. Requests with no speed metadata are no tag, valued at "
                    "Standard. A model the speed feed does not cover (GPT-6 Luna and older models) shows its "
@@ -578,8 +585,8 @@ def body_panels():
         line_chart(321, (7, 60, 5, 8), "Codex credits", TEXT["credit_chart"],
                    f"max(last_over_time({CREDITS}[$__interval]))", "credits left", "short", 0, COLORS["codex"]),
         bar_list(316, (12, 60, 6, 8), "Codex speed mix", TEXT["speed"],
-                 f"sort_desc({period(SPEED, speed_sel + ',billing!=\"api\"', 'model,speed')} > 0)",
-                 "{{model}} {{speed}}", "short", 2, speed_mix, title_size=12, value_size=15, name_placement="top"),
+                 f"sort_desc(topk(7, {period(SPEED, speed_sel + ',billing!=\"api\"', 'model,speed')} > 0))",
+                 "{{model}} {{speed}}", "short", 2, speed_mix, title_size=11, value_size=11, name_placement="top"),
         stat(322, (18, 60, 6, 8), [("used this week", grok_used), ("resets in", grok_resets), ("read", grok_age)],
              "percentunit", 1, TEXT["grok"], title="Grok bots plan",
              thresholds=steps((None, GOOD), (0.75, WARN), (0.85, BAD)),

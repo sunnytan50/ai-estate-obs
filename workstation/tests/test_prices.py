@@ -36,6 +36,33 @@ class RateTableTests(unittest.TestCase):
         sol = rate_for("gpt-6.1-sol", DAY)
         self.assertEqual((sol.input, sol.cache_read, sol.output), (2, 0.10, 10))
 
+    def test_gpt_62_and_mythos_52_follow_the_official_pages(self):
+        astra = rate_for("gpt-6.2-astra", "2026-11-28")
+        self.assertEqual((astra.input, astra.cache_read, astra.cache_write_5m, astra.cache_write_1h, astra.output),
+                         (8, 0.40, 10, 20, 40))
+        self.assertEqual(astra.long_context_threshold, 0)  # Codex runs it below the 272K tier
+        sol = rate_for("gpt-6-2-sol", "2026-11-28")  # Droid writes the dot as a hyphen
+        self.assertEqual((sol.input, sol.cache_read, sol.cache_write_5m, sol.cache_write_1h, sol.output),
+                         (2, 0.10, 2.5, 5, 10))
+        self.assertEqual((sol.long_context_threshold, sol.long_context_multiplier,
+                          sol.long_context_output_multiplier), (272_000, 2.0, 1.5))
+        mythos, fable = rate_for("claude-mythos-5-2", "2026-11-28"), rate_for("claude-fable-5-2", "2026-11-28")
+        for field in ("input", "output", "cache_read", "cache_write_5m", "cache_write_1h"):
+            self.assertEqual(getattr(mythos, field), getattr(fable, field))
+        self.assertEqual(mythos.multiplier("fast"), 2.0)
+
+    def test_gpt_62_ultrafast_is_three_times_until_march_2027_then_six(self):
+        million_out = {"output": 1_000_000}
+        for model, out in (("gpt-6.2-astra", 40.0), ("gpt-6.2-sol", 10.0)):
+            with self.subTest(model=model):
+                early, late = rate_for(model, "2027-02-28"), rate_for(model, "2027-03-01")
+                self.assertAlmostEqual(value_usd(early, million_out, "fast"), out * 2)
+                self.assertAlmostEqual(value_usd(early, million_out, "ultrafast"), out * 3)
+                self.assertAlmostEqual(value_usd(late, million_out, "ultrafast"), out * 6)
+                self.assertAlmostEqual(value_usd(late, million_out, "fast"), out * 2)
+                self.assertEqual((late.input, late.output, late.cache_read, late.long_context_threshold),
+                                 (early.input, early.output, early.cache_read, early.long_context_threshold))
+
     def test_rates_added_2026_10_15_follow_the_official_pages(self):
         # OpenAI's gpt-5.6-luna model page and Kimi API pricing, fetched 2026-10-15.
         luna = rate_for("gpt-5.6-luna", DAY)

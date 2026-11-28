@@ -13,6 +13,10 @@ input / output; Sol: 50 / 2.5 / 250 (/docs/pricing, fetched 2026-10-20).
 Included allowance: Standard 1, Fast 2.5, Ultrafast 8; purchased credits:
 1, 2, 6. API-key requests are excluded from both estimates.
 
+GPT-6.2 Astra and GPT-6.2 Sol (/docs/pricing, fetched 2026-11-28): 200 / 10 / 1000 and
+50 / 2.5 / 250 credits; included allowance Fast 2, Ultrafast 6; purchased credits Fast 2,
+Ultrafast 3 through 2027-02-28 and 6 from 2027-03-01.
+
 Astra, Sol and Terra are tracked. Terra supports Standard and Fast. VALUE is their API
 list-price value per speed tier (prices.py; Unknown is valued at Standard),
 so the dashboard can show where Codex value went by model and speed.
@@ -39,7 +43,13 @@ CREDITS = "aiobs_codex_purchased_credits_estimate_total"
 VALUE = "aiobs_codex_speed_value_usd_total"
 INCLUDED_MULTIPLIERS = {"standard": 1.0, "fast": 2.5, "ultrafast": 8.0}
 CREDIT_MULTIPLIERS = {"standard": 1.0, "fast": 2.0, "ultrafast": 6.0}
+# GPT-6.2 models have their own speed multipliers (learn.chatgpt.com/docs/pricing, 2026-11-28).
+GPT62_MODELS = frozenset({"gpt-6.2-astra", "gpt-6.2-sol"})
+GPT62_INCLUDED_MULTIPLIERS = {"standard": 1.0, "fast": 2.0, "ultrafast": 6.0}
+GPT62_CREDIT_ULTRAFAST_6X_FROM = "2027-03-01"
 CREDIT_RATES = {
+    "gpt-6.2-astra": {"input": 200e-6, "cache_read": 10e-6, "output": 1000e-6},
+    "gpt-6.2-sol": {"input": 50e-6, "cache_read": 2.5e-6, "output": 250e-6},
     # https://learn.chatgpt.com/docs/pricing, verified 2026-10-27.
     "gpt-6.1-terra": {"input": 25e-6, "cache_read": 1.25e-6, "output": 125e-6},
     "gpt-6-astra": {"input": 250e-6, "cache_read": 25e-6, "output": 1250e-6},
@@ -51,6 +61,14 @@ _REQUEST = re.compile(r"run_sampling_request\{turn_id=([^\s}]+) model=([^\s}]+)"
 _AUTH = re.compile(r"auth_mode=([^ ]+)")
 _SPEED = {"default": "standard", "unset": "standard", "priority": "fast",
           "fast": "fast", "ultrafast": "ultrafast"}
+
+
+def multipliers(model: str, date: str) -> tuple:
+    """(included-allowance, purchased-credit) speed multipliers for `model` on local `date`."""
+    if model in GPT62_MODELS:
+        ultrafast = 3.0 if date < GPT62_CREDIT_ULTRAFAST_6X_FROM else 6.0
+        return GPT62_INCLUDED_MULTIPLIERS, {"standard": 1.0, "fast": 2.0, "ultrafast": ultrafast}
+    return INCLUDED_MULTIPLIERS, CREDIT_MULTIPLIERS
 
 
 def _cached_modes(cached) -> dict:
@@ -227,8 +245,9 @@ def normalize_rollouts(paths, modes: dict, now_ms: int, *, attributions=None,
                 long_daily[(date, model, speed, billing, kind)]}, speed)
         if billing == "subscription" and speed in INCLUDED_MULTIPLIERS:
             base = value * CREDIT_RATES[model][kind]
-            increments[(date, ALLOWANCE, tuple(sorted(labels.items())))] += base * INCLUDED_MULTIPLIERS[speed]
-            increments[(date, CREDITS, tuple(sorted(labels.items())))] += base * CREDIT_MULTIPLIERS[speed]
+            included, paid = multipliers(model, date)
+            increments[(date, ALLOWANCE, tuple(sorted(labels.items())))] += base * included[speed]
+            increments[(date, CREDITS, tuple(sorted(labels.items())))] += base * paid[speed]
     running = defaultdict(float)
     samples = []
     today = _local_date_str(now_ms)

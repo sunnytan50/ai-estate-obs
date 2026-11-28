@@ -87,6 +87,38 @@ class CodexSpeedTests(unittest.TestCase):
                     self.assertAlmostEqual(self.latest(samples, CREDITS),
                                            ((prompt - 40) * 25 + 40 * 1.25 + 10 * 125) / 1e6 * multiplier)
 
+    def test_gpt_62_models_use_their_own_credit_rates_and_multipliers(self):
+        cases = {"gpt-6.2-astra": (200, 10, 1000, 8, 0.40, 40), "gpt-6.2-sol": (50, 2.5, 250, 2, 0.10, 10)}
+        for model, (c_in, c_cached, c_out, usd_in, usd_cached, usd_out) in cases.items():
+            for speed, included, paid, api in (("standard", 1, 1, 1), ("fast", 2, 2, 2), ("ultrafast", 6, 3, 3)):
+                with self.subTest(model=model, speed=speed):
+                    p = self.rollout([context(model=model), usage()])
+                    s = normalize_rollouts([p], self.modes(speed, model=model), NOW)
+                    base = (60 * c_in + 40 * c_cached + 10 * c_out) / 1e6
+                    self.assertEqual(self.latest(s, TOKENS, model=model, speed=speed), 110)
+                    self.assertAlmostEqual(self.latest(s, ALLOWANCE, model=model), base * included)
+                    self.assertAlmostEqual(self.latest(s, CREDITS, model=model), base * paid)
+                    self.assertAlmostEqual(self.latest(s, VALUE, model=model),
+                                           (60 * usd_in + 40 * usd_cached + 10 * usd_out) / 1e6 * api)
+
+    def test_gpt_62_purchased_credit_ultrafast_is_six_times_from_march_2027(self):
+        from aiobs_collector.lane_codex_speed import multipliers
+        self.assertEqual(multipliers("gpt-6.2-astra", "2027-02-28")[1]["ultrafast"], 3.0)
+        self.assertEqual(multipliers("gpt-6.2-sol", "2027-03-01")[1]["ultrafast"], 6.0)
+        self.assertEqual(multipliers("gpt-6.2-sol", "2027-03-01")[0]["ultrafast"], 6.0)
+        # Older models keep the multipliers they always had.
+        for model in ("gpt-6-astra", "gpt-6.1-sol", "gpt-6.1-terra"):
+            included, paid = multipliers(model, "2026-11-28")
+            self.assertEqual((included["fast"], included["ultrafast"], paid["fast"], paid["ultrafast"]),
+                             (2.5, 8.0, 2.0, 6.0))
+
+    def test_gpt_62_sol_long_context_request_is_valued_at_the_higher_tier(self):
+        event = usage(input=272001, cached=40, output=10)
+        p = self.rollout([context(model="gpt-6.2-sol"), event])
+        s = normalize_rollouts([p], self.modes("ultrafast", model="gpt-6.2-sol"), NOW)
+        expected = (((272001 - 40) * 2 + 40 * .10) * 2 + 10 * 10 * 1.5) / 1e6 * 3
+        self.assertAlmostEqual(self.latest(s, VALUE, model="gpt-6.2-sol"), expected)
+
     def test_sol_is_tracked_with_its_own_credit_rates(self):
         p = self.rollout([context(model="gpt-6.1-sol"), usage()])
         s = normalize_rollouts([p], self.modes("ultrafast", model="gpt-6.1-sol"), NOW)

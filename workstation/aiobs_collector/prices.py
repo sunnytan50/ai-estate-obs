@@ -9,6 +9,9 @@ Rates are USD per million tokens, copied from the vendors' own pricing pages:
     OpenAI     https://developers.openai.com/api/docs/models/gpt-5.6-luna (fetched 2026-10-15)
     Moonshot   https://platform.kimi.ai/docs/pricing/chat                (fetched 2026-10-15)
     OpenAI     https://learn.chatgpt.com/docs/agent-configuration/speed  (fetched 2026-10-20)
+    OpenAI     https://developers.openai.com/api/docs/models/gpt-6.2-astra and /gpt-6.2-sol (fetched 2026-11-28)
+
+Both main pricing pages were fetched again on 2026-11-28: no existing entry differed.
 
 A model with no entry here has no official rate: the caller values it some
 other way (tokscale's own estimate) and reports that share separately.
@@ -59,6 +62,8 @@ TABLE = {
     # Standard $8/$40, cache read $0.20, writes $10/$16; Fast doubles all.
     "claude-fable-5-2": (Rate(8, 40, 0.20, 10, 16, (("fast", 2.0),),
                                since="2026-11-09"),),
+    # Mythos 5.2 lists the same rates as Fable 5.2 (pricing page fetched 2026-11-28).
+    "claude-mythos-5-2": (Rate(8, 40, 0.20, 10, 16, (("fast", 2.0),)),),
     # Anthropic. Cache read 0.1x input, except Fable 5.1 / Mythos 5.1 (0.025x)
     # and Opus 5.5 (0.05x). Fast mode: Opus 5.5 $8/$40 and Opus 5 $10/$50,
     # i.e. 2x, with the cache multipliers on top. Claude 4.6+ models have no
@@ -87,6 +92,21 @@ TABLE = {
     # Fast = 2x every category; Ultrafast (Astra, and Sol from 2026-10-19) = 6x. Every Codex model
     # here runs with a 258,400-token window, so the >272K tier never applies.
     "gpt-6-astra": (_openai(10, 1, 12.5, 50, fast=2.0, ultrafast=6.0),),
+    # GPT-6.2 Astra and Sol: pricing page and model pages fetched 2026-11-28; first used here on
+    # 2026-11-17. Cache writes: 30-minute price, then the 12-hour price. Fast is 2x. Ultrafast is
+    # 3x through 2027-02-28 and 6x from 2027-03-01 (Pacific time; local days are used here).
+    # Codex runs 6.2 Astra with a 258,400-token window (largest prompt seen 244,959 of 10,277
+    # requests, 2026-11-28), so its >272K tier never applies and is not modelled.
+    "gpt-6.2-astra": (Rate(8, 40, 0.40, 10, 20, (("fast", 2.0), ("ultrafast", 3.0))),
+                      Rate(8, 40, 0.40, 10, 20, (("fast", 2.0), ("ultrafast", 6.0)), since="2027-03-01")),
+    # Codex runs 6.2 Sol with a 475,000-token window and 40 of 534 requests exceeded 272K, so it
+    # follows Terra: daily usage keeps its estimate; request-level speed data resolves the tier.
+    "gpt-6.2-sol": (Rate(2, 10, 0.10, 2.5, 5, (("fast", 2.0), ("ultrafast", 3.0)),
+                         long_context_threshold=272_000, long_context_multiplier=2.0,
+                         long_context_output_multiplier=1.5),
+                    Rate(2, 10, 0.10, 2.5, 5, (("fast", 2.0), ("ultrafast", 6.0)), since="2027-03-01",
+                         long_context_threshold=272_000, long_context_multiplier=2.0,
+                         long_context_output_multiplier=1.5)),
     # Sol Ultrafast (6x) was missing until 2026-10-20; the entry starts on the
     # oldest day not yet frozen, so frozen days keep the value they were pushed with.
     "gpt-6.1-sol": (_openai(2, 0.10, 2.5, 10, fast=2.0),

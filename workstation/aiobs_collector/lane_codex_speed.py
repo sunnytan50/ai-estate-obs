@@ -48,6 +48,8 @@ GPT62_MODELS = frozenset({"gpt-6.2-astra", "gpt-6.2-sol"})
 GPT62_INCLUDED_MULTIPLIERS = {"standard": 1.0, "fast": 2.0, "ultrafast": 6.0}
 GPT62_CREDIT_ULTRAFAST_6X_FROM = "2027-03-01"
 CREDIT_RATES = {
+    # https://learn.chatgpt.com/docs/pricing, verified 2026-12-11.
+    "gpt-6.3-astra": {"input": 200e-6, "cache_read": 10e-6, "output": 1000e-6},
     "gpt-6.2-astra": {"input": 200e-6, "cache_read": 10e-6, "output": 1000e-6},
     "gpt-6.2-sol": {"input": 50e-6, "cache_read": 2.5e-6, "output": 250e-6},
     # https://learn.chatgpt.com/docs/pricing, verified 2026-10-27.
@@ -65,6 +67,8 @@ _SPEED = {"default": "standard", "unset": "standard", "priority": "fast",
 
 def multipliers(model: str, date: str) -> tuple:
     """(included-allowance, purchased-credit) speed multipliers for `model` on local `date`."""
+    if model == "gpt-6.3-astra":
+        return {"standard": 1.0, "fast": 2.0}, {"standard": 1.0, "fast": 2.0}
     if model in GPT62_MODELS:
         ultrafast = 3.0 if date < GPT62_CREDIT_ULTRAFAST_6X_FROM else 6.0
         return GPT62_INCLUDED_MULTIPLIERS, {"standard": 1.0, "fast": 2.0, "ultrafast": ultrafast}
@@ -218,6 +222,9 @@ def normalize_rollouts(paths, modes: dict, now_ms: int, *, attributions=None,
                                 and timestamp * 1000 > now_ms - METADATA_GRACE_MS):
                             continue
                         attributions[event_key] = [timestamp, speed, billing]
+                    # Never bill an unsupported tier inherited from an earlier model.
+                    if model == "gpt-6.3-astra" and speed == "ultrafast":
+                        speed = "unknown"
                     cached_input = min(delta[0], delta[1])
                     values = {"input": delta[0] - cached_input,
                               "cache_read": cached_input, "output": delta[2]}

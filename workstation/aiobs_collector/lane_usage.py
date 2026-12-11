@@ -72,6 +72,28 @@ def _tokens(row: dict) -> dict:
             "cache_read": count("cacheRead"), "cache_write": count("cacheWrite")}
 
 
+def _astra63_value(rate, kinds, split):
+    """Apply the observed joint speed/context shares to each daily token count.
+
+    A missing request split cannot establish the context tier. In that case
+    leave the daily estimate in place, as for other tiered models.
+    """
+    value = 0.0
+    for kind, count in kinds.items():
+        if not count:
+            continue
+        long_kind = "long_context_" + kind
+        short, long = split.get(kind, {}), split.get(long_kind, {})
+        total = sum(short.values()) + sum(long.values())
+        if not total:
+            return None
+        for speed in short.keys() | long.keys():
+            extra = long.get(speed, 0)
+            value += value_usd(rate, {kind: (short.get(speed, 0) + extra) * count / total,
+                                      long_kind: extra * count / total}, speed)
+    return value
+
+
 def day_entries(doc: dict, claude: dict, codex_split: dict, since_date=None) -> dict:
     """{local date: {(metric, provider, model, kind): value}} for dates >= since_date.
 
@@ -120,6 +142,11 @@ def day_entries(doc: dict, claude: dict, codex_split: dict, since_date=None) -> 
             for kind, count in kinds.items():
                 entry[(TOKENS, provider, model, kind)] += count
             rate = rate_for(model, day)
+            if provider == "codex" and model == "gpt-6.3-astra" and rate:
+                value = _astra63_value(rate, kinds, shares.get((day, model), {}))
+                if value is not None:
+                    entry[(VALUE, provider, model, "")] += value
+                    continue
             # Daily aggregates cannot establish a request-level context tier.
             tagged_speed = normalize_model(model)[1]
             if (rate is None or rate.long_context_threshold

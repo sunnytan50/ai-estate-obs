@@ -92,6 +92,11 @@ TABLE = {
     # Fast = 2x every category; Ultrafast (Astra, and Sol from 2026-10-19) = 6x. Every Codex model
     # here runs with a 258,400-token window, so the >272K tier never applies.
     "gpt-6-astra": (_openai(10, 1, 12.5, 50, fast=2.0, ultrafast=6.0),),
+    # https://developers.openai.com/api/docs/models/gpt-6.3-astra and /api/docs/pricing,
+    # verified 2026-12-11. Fast only. Cache writes are 30 minutes and 12 hours.
+    "gpt-6.3-astra": (Rate(8, 40, 0.40, 10, 20, (("fast", 2.0),),
+                           long_context_threshold=272_000, long_context_multiplier=2.0,
+                           long_context_output_multiplier=1.5),),
     # GPT-6.2 Astra and Sol: pricing page and model pages fetched 2026-11-28; first used here on
     # 2026-11-17. Cache writes: 30-minute price, then the 12-hour price. Fast is 2x. Ultrafast is
     # 3x through 2027-02-28 and 6x from 2027-03-01 (Pacific time; local days are used here).

@@ -382,6 +382,18 @@ class TestEstateDashboard(unittest.TestCase):
                 self.assertIn('"speed", "unknown"',expr)
                 self.assertEqual(panel['type'], 'table')
 
+    def test_astra_63_speed_mix_has_no_ultrafast_and_keeps_62(self):
+        panel = next(p for p in self.dash["panels"] if p["title"] == "Codex speed mix")
+        self.assertIn("gpt-6.3-astra", panel["targets"][0]["expr"])
+        names = {o["matcher"]["options"] for o in panel["fieldConfig"]["overrides"]}
+        self.assertIn("gpt-6.2-astra ultrafast", names)
+        self.assertNotIn("gpt-6.3-astra ultrafast", names)
+        for tier in ("standard", "fast", "unknown"):
+            self.assertIn("gpt-6.3-astra " + tier, names)
+        for title in ("Models", "Codex by model & speed"):
+            table = next(p for p in self.dash["panels"] if p["title"] == title)
+            self.assertIn("GPT-6.3 Astra", json.dumps(table["fieldConfig"]))
+
     def test_speed_tables_show_every_model_with_a_named_speed(self):
         panels = {p['id']: p for p in self.dash['panels']}
         for pid in (318, 319, 320):

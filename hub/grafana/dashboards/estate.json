@@ -1467,10 +1467,20 @@
                   {
                     "type": "regex",
                     "options": {
+                      "pattern": "^gpt-6[.-]3-astra(?:-fast|-ultrafast)?$",
+                      "result": {
+                        "text": "GPT-6.3 Astra",
+                        "index": 15
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
                       "pattern": "^gpt-6[.-]2-astra(?:-fast|-ultrafast)?$",
                       "result": {
                         "text": "GPT-6.2 Astra",
-                        "index": 15
+                        "index": 16
                       }
                     }
                   },
@@ -1480,7 +1490,7 @@
                       "pattern": "^gpt-6[.-]2-sol(?:-fast|-ultrafast)?$",
                       "result": {
                         "text": "GPT-6.2 Sol",
-                        "index": 16
+                        "index": 17
                       }
                     }
                   },
@@ -1490,7 +1500,7 @@
                       "pattern": "^gpt-6-sol(?:-fast|-ultrafast)?$",
                       "result": {
                         "text": "GPT-6 Sol",
-                        "index": 17
+                        "index": 18
                       }
                     }
                   },
@@ -1500,7 +1510,7 @@
                       "pattern": "^codex-auto-review(?:-fast|-ultrafast)?$",
                       "result": {
                         "text": "Auto-review",
-                        "index": 18
+                        "index": 19
                       }
                     }
                   },
@@ -1510,7 +1520,7 @@
                       "pattern": "^gpt-6-astra(?:-fast|-ultrafast)?$",
                       "result": {
                         "text": "GPT-6 Astra",
-                        "index": 19
+                        "index": 20
                       }
                     }
                   },
@@ -1520,7 +1530,7 @@
                       "pattern": "^gpt-6-luna(?:-fast|-ultrafast)?$",
                       "result": {
                         "text": "GPT-6 Luna",
-                        "index": 20
+                        "index": 21
                       }
                     }
                   },
@@ -1530,7 +1540,7 @@
                       "pattern": "^gpt-6[.-]1-sol(?:-fast|-ultrafast)?$",
                       "result": {
                         "text": "GPT-6.1 Sol",
-                        "index": 21
+                        "index": 22
                       }
                     }
                   },
@@ -1540,7 +1550,7 @@
                       "pattern": "^gpt-6[.-]1-terra(?:-fast|-ultrafast)?$",
                       "result": {
                         "text": "GPT-6.1 Terra",
-                        "index": 22
+                        "index": 23
                       }
                     }
                   },
@@ -1550,7 +1560,7 @@
                       "pattern": "^gpt-5[.-]6-sol(?:-fast|-ultrafast)?$",
                       "result": {
                         "text": "GPT-5.6 Sol",
-                        "index": 23
+                        "index": 24
                       }
                     }
                   },
@@ -1560,7 +1570,7 @@
                       "pattern": "^gpt-5[.-]6-luna(?:-fast|-ultrafast)?$",
                       "result": {
                         "text": "GPT-5.6 Luna",
-                        "index": 24
+                        "index": 25
                       }
                     }
                   },
@@ -1570,7 +1580,7 @@
                       "pattern": "^gpt-5[.-]5(?:-fast|-ultrafast)?$",
                       "result": {
                         "text": "GPT-5.5",
-                        "index": 25
+                        "index": 26
                       }
                     }
                   },
@@ -1580,7 +1590,7 @@
                       "pattern": "^gpt-5[.-]4(?:-fast|-ultrafast)?$",
                       "result": {
                         "text": "GPT-5.4",
-                        "index": 26
+                        "index": 27
                       }
                     }
                   },
@@ -1590,7 +1600,7 @@
                       "pattern": "^gpt-5[.-]3-codex(?:-fast|-ultrafast)?$",
                       "result": {
                         "text": "GPT-5.3 Codex",
-                        "index": 27
+                        "index": 28
                       }
                     }
                   },
@@ -1600,7 +1610,7 @@
                       "pattern": "^kimi-k3(?:-fast|-ultrafast)?$",
                       "result": {
                         "text": "Kimi K3",
-                        "index": 28
+                        "index": 29
                       }
                     }
                   },
@@ -1610,7 +1620,7 @@
                       "pattern": "^kimi-k3[.-]1-pro(?:-fast|-ultrafast)?$",
                       "result": {
                         "text": "Kimi K3.1 Pro",
-                        "index": 29
+                        "index": 30
                       }
                     }
                   },
@@ -1620,7 +1630,7 @@
                       "pattern": "^glm-5[.-]3(?:-fast|-ultrafast)?$",
                       "result": {
                         "text": "GLM 5.3",
-                        "index": 30
+                        "index": 31
                       }
                     }
                   },
@@ -1630,7 +1640,7 @@
                       "pattern": "^glm-5[.-]2(?:-fast|-ultrafast)?$",
                       "result": {
                         "text": "GLM 5.2",
-                        "index": 31
+                        "index": 32
                       }
                     }
                   },
@@ -1640,7 +1650,7 @@
                       "pattern": "^gemini-4-neon(?:-fast|-ultrafast)?$",
                       "result": {
                         "text": "Gemini 4 Neon",
-                        "index": 32
+                        "index": 33
                       }
                     }
                   },
@@ -1650,7 +1660,7 @@
                       "pattern": "^gemini-4-carbon(?:-fast|-ultrafast)?$",
                       "result": {
                         "text": "Gemini 4 Carbon",
-                        "index": 33
+                        "index": 34
                       }
                     }
                   },
@@ -1660,7 +1670,7 @@
                       "pattern": "^gemini-4-hydrogen(?:-fast|-ultrafast)?$",
                       "result": {
                         "text": "Gemini 4 Hydrogen",
-                        "index": 34
+                        "index": 35
                       }
                     }
                   },
@@ -1670,7 +1680,7 @@
                       "pattern": "^deepseek-v4-pro(?:-fast|-ultrafast)?$",
                       "result": {
                         "text": "DeepSeek V4 Pro",
-                        "index": 35
+                        "index": 36
                       }
                     }
                   },
@@ -1680,7 +1690,7 @@
                       "pattern": "^deepseek-v4[.-]1-flash(?:-\\d+)?(?:-fast|-ultrafast)?$",
                       "result": {
                         "text": "DeepSeek V4.1 Flash",
-                        "index": 36
+                        "index": 37
                       }
                     }
                   }
@@ -2110,10 +2120,20 @@
                   {
                     "type": "regex",
                     "options": {
+                      "pattern": "^gpt-6[.-]3-astra(?:-fast|-ultrafast)?$",
+                      "result": {
+                        "text": "GPT-6.3 Astra",
+                        "index": 15
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
                       "pattern": "^gpt-6[.-]2-astra(?:-fast|-ultrafast)?$",
                       "result": {
                         "text": "GPT-6.2 Astra",
-                        "index": 15
+                        "index": 16
                       }
                     }
                   },
@@ -2123,7 +2143,7 @@
                       "pattern": "^gpt-6[.-]2-sol(?:-fast|-ultrafast)?$",
                       "result": {
                         "text": "GPT-6.2 Sol",
-                        "index": 16
+                        "index": 17
                       }
                     }
                   },
@@ -2133,7 +2153,7 @@
                       "pattern": "^gpt-6-sol(?:-fast|-ultrafast)?$",
                       "result": {
                         "text": "GPT-6 Sol",
-                        "index": 17
+                        "index": 18
                       }
                     }
                   },
@@ -2143,7 +2163,7 @@
                       "pattern": "^codex-auto-review(?:-fast|-ultrafast)?$",
                       "result": {
                         "text": "Auto-review",
-                        "index": 18
+                        "index": 19
                       }
                     }
                   },
@@ -2153,7 +2173,7 @@
                       "pattern": "^gpt-6-astra(?:-fast|-ultrafast)?$",
                       "result": {
                         "text": "GPT-6 Astra",
-                        "index": 19
+                        "index": 20
                       }
                     }
                   },
@@ -2163,7 +2183,7 @@
                       "pattern": "^gpt-6-luna(?:-fast|-ultrafast)?$",
                       "result": {
                         "text": "GPT-6 Luna",
-                        "index": 20
+                        "index": 21
                       }
                     }
                   },
@@ -2173,7 +2193,7 @@
                       "pattern": "^gpt-6[.-]1-sol(?:-fast|-ultrafast)?$",
                       "result": {
                         "text": "GPT-6.1 Sol",
-                        "index": 21
+                        "index": 22
                       }
                     }
                   },
@@ -2183,7 +2203,7 @@
                       "pattern": "^gpt-6[.-]1-terra(?:-fast|-ultrafast)?$",
                       "result": {
                         "text": "GPT-6.1 Terra",
-                        "index": 22
+                        "index": 23
                       }
                     }
                   },
@@ -2193,7 +2213,7 @@
                       "pattern": "^gpt-5[.-]6-sol(?:-fast|-ultrafast)?$",
                       "result": {
                         "text": "GPT-5.6 Sol",
-                        "index": 23
+                        "index": 24
                       }
                     }
                   },
@@ -2203,7 +2223,7 @@
                       "pattern": "^gpt-5[.-]6-luna(?:-fast|-ultrafast)?$",
                       "result": {
                         "text": "GPT-5.6 Luna",
-                        "index": 24
+                        "index": 25
                       }
                     }
                   },
@@ -2213,7 +2233,7 @@
                       "pattern": "^gpt-5[.-]5(?:-fast|-ultrafast)?$",
                       "result": {
                         "text": "GPT-5.5",
-                        "index": 25
+                        "index": 26
                       }
                     }
                   },
@@ -2223,7 +2243,7 @@
                       "pattern": "^gpt-5[.-]4(?:-fast|-ultrafast)?$",
                       "result": {
                         "text": "GPT-5.4",
-                        "index": 26
+                        "index": 27
                       }
                     }
                   },
@@ -2233,7 +2253,7 @@
                       "pattern": "^gpt-5[.-]3-codex(?:-fast|-ultrafast)?$",
                       "result": {
                         "text": "GPT-5.3 Codex",
-                        "index": 27
+                        "index": 28
                       }
                     }
                   },
@@ -2243,7 +2263,7 @@
                       "pattern": "^kimi-k3(?:-fast|-ultrafast)?$",
                       "result": {
                         "text": "Kimi K3",
-                        "index": 28
+                        "index": 29
                       }
                     }
                   },
@@ -2253,7 +2273,7 @@
                       "pattern": "^kimi-k3[.-]1-pro(?:-fast|-ultrafast)?$",
                       "result": {
                         "text": "Kimi K3.1 Pro",
-                        "index": 29
+                        "index": 30
                       }
                     }
                   },
@@ -2263,7 +2283,7 @@
                       "pattern": "^glm-5[.-]3(?:-fast|-ultrafast)?$",
                       "result": {
                         "text": "GLM 5.3",
-                        "index": 30
+                        "index": 31
                       }
                     }
                   },
@@ -2273,7 +2293,7 @@
                       "pattern": "^glm-5[.-]2(?:-fast|-ultrafast)?$",
                       "result": {
                         "text": "GLM 5.2",
-                        "index": 31
+                        "index": 32
                       }
                     }
                   },
@@ -2283,7 +2303,7 @@
                       "pattern": "^gemini-4-neon(?:-fast|-ultrafast)?$",
                       "result": {
                         "text": "Gemini 4 Neon",
-                        "index": 32
+                        "index": 33
                       }
                     }
                   },
@@ -2293,7 +2313,7 @@
                       "pattern": "^gemini-4-carbon(?:-fast|-ultrafast)?$",
                       "result": {
                         "text": "Gemini 4 Carbon",
-                        "index": 33
+                        "index": 34
                       }
                     }
                   },
@@ -2303,7 +2323,7 @@
                       "pattern": "^gemini-4-hydrogen(?:-fast|-ultrafast)?$",
                       "result": {
                         "text": "Gemini 4 Hydrogen",
-                        "index": 34
+                        "index": 35
                       }
                     }
                   },
@@ -2313,7 +2333,7 @@
                       "pattern": "^deepseek-v4-pro(?:-fast|-ultrafast)?$",
                       "result": {
                         "text": "DeepSeek V4 Pro",
-                        "index": 35
+                        "index": 36
                       }
                     }
                   },
@@ -2323,7 +2343,7 @@
                       "pattern": "^deepseek-v4[.-]1-flash(?:-\\d+)?(?:-fast|-ultrafast)?$",
                       "result": {
                         "text": "DeepSeek V4.1 Flash",
-                        "index": 36
+                        "index": 37
                       }
                     }
                   }
@@ -2753,10 +2773,20 @@
                   {
                     "type": "regex",
                     "options": {
+                      "pattern": "^gpt-6[.-]3-astra(?:-fast|-ultrafast)?$",
+                      "result": {
+                        "text": "GPT-6.3 Astra",
+                        "index": 15
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
                       "pattern": "^gpt-6[.-]2-astra(?:-fast|-ultrafast)?$",
                       "result": {
                         "text": "GPT-6.2 Astra",
-                        "index": 15
+                        "index": 16
                       }
                     }
                   },
@@ -2766,7 +2796,7 @@
                       "pattern": "^gpt-6[.-]2-sol(?:-fast|-ultrafast)?$",
                       "result": {
                         "text": "GPT-6.2 Sol",
-                        "index": 16
+                        "index": 17
                       }
                     }
                   },
@@ -2776,7 +2806,7 @@
                       "pattern": "^gpt-6-sol(?:-fast|-ultrafast)?$",
                       "result": {
                         "text": "GPT-6 Sol",
-                        "index": 17
+                        "index": 18
                       }
                     }
                   },
@@ -2786,7 +2816,7 @@
                       "pattern": "^codex-auto-review(?:-fast|-ultrafast)?$",
                       "result": {
                         "text": "Auto-review",
-                        "index": 18
+                        "index": 19
                       }
                     }
                   },
@@ -2796,7 +2826,7 @@
                       "pattern": "^gpt-6-astra(?:-fast|-ultrafast)?$",
                       "result": {
                         "text": "GPT-6 Astra",
-                        "index": 19
+                        "index": 20
                       }
                     }
                   },
@@ -2806,7 +2836,7 @@
                       "pattern": "^gpt-6-luna(?:-fast|-ultrafast)?$",
                       "result": {
                         "text": "GPT-6 Luna",
-                        "index": 20
+                        "index": 21
                       }
                     }
                   },
@@ -2816,7 +2846,7 @@
                       "pattern": "^gpt-6[.-]1-sol(?:-fast|-ultrafast)?$",
                       "result": {
                         "text": "GPT-6.1 Sol",
-                        "index": 21
+                        "index": 22
                       }
                     }
                   },
@@ -2826,7 +2856,7 @@
                       "pattern": "^gpt-6[.-]1-terra(?:-fast|-ultrafast)?$",
                       "result": {
                         "text": "GPT-6.1 Terra",
-                        "index": 22
+                        "index": 23
                       }
                     }
                   },
@@ -2836,7 +2866,7 @@
                       "pattern": "^gpt-5[.-]6-sol(?:-fast|-ultrafast)?$",
                       "result": {
                         "text": "GPT-5.6 Sol",
-                        "index": 23
+                        "index": 24
                       }
                     }
                   },
@@ -2846,7 +2876,7 @@
                       "pattern": "^gpt-5[.-]6-luna(?:-fast|-ultrafast)?$",
                       "result": {
                         "text": "GPT-5.6 Luna",
-                        "index": 24
+                        "index": 25
                       }
                     }
                   },
@@ -2856,7 +2886,7 @@
                       "pattern": "^gpt-5[.-]5(?:-fast|-ultrafast)?$",
                       "result": {
                         "text": "GPT-5.5",
-                        "index": 25
+                        "index": 26
                       }
                     }
                   },
@@ -2866,7 +2896,7 @@
                       "pattern": "^gpt-5[.-]4(?:-fast|-ultrafast)?$",
                       "result": {
                         "text": "GPT-5.4",
-                        "index": 26
+                        "index": 27
                       }
                     }
                   },
@@ -2876,7 +2906,7 @@
                       "pattern": "^gpt-5[.-]3-codex(?:-fast|-ultrafast)?$",
                       "result": {
                         "text": "GPT-5.3 Codex",
-                        "index": 27
+                        "index": 28
                       }
                     }
                   },
@@ -2886,7 +2916,7 @@
                       "pattern": "^kimi-k3(?:-fast|-ultrafast)?$",
                       "result": {
                         "text": "Kimi K3",
-                        "index": 28
+                        "index": 29
                       }
                     }
                   },
@@ -2896,7 +2926,7 @@
                       "pattern": "^kimi-k3[.-]1-pro(?:-fast|-ultrafast)?$",
                       "result": {
                         "text": "Kimi K3.1 Pro",
-                        "index": 29
+                        "index": 30
                       }
                     }
                   },
@@ -2906,7 +2936,7 @@
                       "pattern": "^glm-5[.-]3(?:-fast|-ultrafast)?$",
                       "result": {
                         "text": "GLM 5.3",
-                        "index": 30
+                        "index": 31
                       }
                     }
                   },
@@ -2916,7 +2946,7 @@
                       "pattern": "^glm-5[.-]2(?:-fast|-ultrafast)?$",
                       "result": {
                         "text": "GLM 5.2",
-                        "index": 31
+                        "index": 32
                       }
                     }
                   },
@@ -2926,7 +2956,7 @@
                       "pattern": "^gemini-4-neon(?:-fast|-ultrafast)?$",
                       "result": {
                         "text": "Gemini 4 Neon",
-                        "index": 32
+                        "index": 33
                       }
                     }
                   },
@@ -2936,7 +2966,7 @@
                       "pattern": "^gemini-4-carbon(?:-fast|-ultrafast)?$",
                       "result": {
                         "text": "Gemini 4 Carbon",
-                        "index": 33
+                        "index": 34
                       }
                     }
                   },
@@ -2946,7 +2976,7 @@
                       "pattern": "^gemini-4-hydrogen(?:-fast|-ultrafast)?$",
                       "result": {
                         "text": "Gemini 4 Hydrogen",
-                        "index": 34
+                        "index": 35
                       }
                     }
                   },
@@ -2956,7 +2986,7 @@
                       "pattern": "^deepseek-v4-pro(?:-fast|-ultrafast)?$",
                       "result": {
                         "text": "DeepSeek V4 Pro",
-                        "index": 35
+                        "index": 36
                       }
                     }
                   },
@@ -2966,7 +2996,7 @@
                       "pattern": "^deepseek-v4[.-]1-flash(?:-\\d+)?(?:-fast|-ultrafast)?$",
                       "result": {
                         "text": "DeepSeek V4.1 Flash",
-                        "index": 36
+                        "index": 37
                       }
                     }
                   }
@@ -3975,10 +4005,30 @@
                   {
                     "type": "regex",
                     "options": {
+                      "pattern": "^gpt-6[.-]3-astra$",
+                      "result": {
+                        "text": "GPT-6.3 Astra",
+                        "index": 30
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
+                      "pattern": "^gpt-6[.-]3-astra-(fast|ultrafast)$",
+                      "result": {
+                        "text": "GPT-6.3 Astra ($1)",
+                        "index": 31
+                      }
+                    }
+                  },
+                  {
+                    "type": "regex",
+                    "options": {
                       "pattern": "^gpt-6[.-]2-astra$",
                       "result": {
                         "text": "GPT-6.2 Astra",
-                        "index": 30
+                        "index": 32
                       }
                     }
                   },
@@ -3988,7 +4038,7 @@
                       "pattern": "^gpt-6[.-]2-astra-(fast|ultrafast)$",
                       "result": {
                         "text": "GPT-6.2 Astra ($1)",
-                        "index": 31
+                        "index": 33
                       }
                     }
                   },
@@ -3998,7 +4048,7 @@
                       "pattern": "^gpt-6[.-]2-sol$",
                       "result": {
                         "text": "GPT-6.2 Sol",
-                        "index": 32
+                        "index": 34
                       }
                     }
                   },
@@ -4008,7 +4058,7 @@
                       "pattern": "^gpt-6[.-]2-sol-(fast|ultrafast)$",
                       "result": {
                         "text": "GPT-6.2 Sol ($1)",
-                        "index": 33
+                        "index": 35
                       }
                     }
                   },
@@ -4018,7 +4068,7 @@
                       "pattern": "^gpt-6-sol$",
                       "result": {
                         "text": "GPT-6 Sol",
-                        "index": 34
+                        "index": 36
                       }
                     }
                   },
@@ -4028,7 +4078,7 @@
                       "pattern": "^gpt-6-sol-(fast|ultrafast)$",
                       "result": {
                         "text": "GPT-6 Sol ($1)",
-                        "index": 35
+                        "index": 37
                       }
                     }
                   },
@@ -4038,7 +4088,7 @@
                       "pattern": "^codex-auto-review$",
                       "result": {
                         "text": "Auto-review",
-                        "index": 36
+                        "index": 38
                       }
                     }
                   },
@@ -4048,7 +4098,7 @@
                       "pattern": "^codex-auto-review-(fast|ultrafast)$",
                       "result": {
                         "text": "Auto-review ($1)",
-                        "index": 37
+                        "index": 39
                       }
                     }
                   },
@@ -4058,7 +4108,7 @@
                       "pattern": "^gpt-6-astra$",
                       "result": {
                         "text": "GPT-6 Astra",
-                        "index": 38
+                        "index": 40
                       }
                     }
                   },
@@ -4068,7 +4118,7 @@
                       "pattern": "^gpt-6-astra-(fast|ultrafast)$",
                       "result": {
                         "text": "GPT-6 Astra ($1)",
-                        "index": 39
+                        "index": 41
                       }
                     }
                   },
@@ -4078,7 +4128,7 @@
                       "pattern": "^gpt-6-luna$",
                       "result": {
                         "text": "GPT-6 Luna",
-                        "index": 40
+                        "index": 42
                       }
                     }
                   },
@@ -4088,7 +4138,7 @@
                       "pattern": "^gpt-6-luna-(fast|ultrafast)$",
                       "result": {
                         "text": "GPT-6 Luna ($1)",
-                        "index": 41
+                        "index": 43
                       }
                     }
                   },
@@ -4098,7 +4148,7 @@
                       "pattern": "^gpt-6[.-]1-sol$",
                       "result": {
                         "text": "GPT-6.1 Sol",
-                        "index": 42
+                        "index": 44
                       }
                     }
                   },
@@ -4108,7 +4158,7 @@
                       "pattern": "^gpt-6[.-]1-sol-(fast|ultrafast)$",
                       "result": {
                         "text": "GPT-6.1 Sol ($1)",
-                        "index": 43
+                        "index": 45
                       }
                     }
                   },
@@ -4118,7 +4168,7 @@
                       "pattern": "^gpt-6[.-]1-terra$",
                       "result": {
                         "text": "GPT-6.1 Terra",
-                        "index": 44
+                        "index": 46
                       }
                     }
                   },
@@ -4128,7 +4178,7 @@
                       "pattern": "^gpt-6[.-]1-terra-(fast|ultrafast)$",
                       "result": {
                         "text": "GPT-6.1 Terra ($1)",
-                        "index": 45
+                        "index": 47
                       }
                     }
                   },
@@ -4138,7 +4188,7 @@
                       "pattern": "^gpt-5[.-]6-sol$",
                       "result": {
                         "text": "GPT-5.6 Sol",
-                        "index": 46
+                        "index": 48
                       }
                     }
                   },
@@ -4148,7 +4198,7 @@
                       "pattern": "^gpt-5[.-]6-sol-(fast|ultrafast)$",
                       "result": {
                         "text": "GPT-5.6 Sol ($1)",
-                        "index": 47
+                        "index": 49
                       }
                     }
                   },
@@ -4158,7 +4208,7 @@
                       "pattern": "^gpt-5[.-]6-luna$",
                       "result": {
                         "text": "GPT-5.6 Luna",
-                        "index": 48
+                        "index": 50
                       }
                     }
                   },
@@ -4168,7 +4218,7 @@
                       "pattern": "^gpt-5[.-]6-luna-(fast|ultrafast)$",
                       "result": {
                         "text": "GPT-5.6 Luna ($1)",
-                        "index": 49
+                        "index": 51
                       }
                     }
                   },
@@ -4178,7 +4228,7 @@
                       "pattern": "^gpt-5[.-]5$",
                       "result": {
                         "text": "GPT-5.5",
-                        "index": 50
+                        "index": 52
                       }
                     }
                   },
@@ -4188,7 +4238,7 @@
                       "pattern": "^gpt-5[.-]5-(fast|ultrafast)$",
                       "result": {
                         "text": "GPT-5.5 ($1)",
-                        "index": 51
+                        "index": 53
                       }
                     }
                   },
@@ -4198,7 +4248,7 @@
                       "pattern": "^gpt-5[.-]4$",
                       "result": {
                         "text": "GPT-5.4",
-                        "index": 52
+                        "index": 54
                       }
                     }
                   },
@@ -4208,7 +4258,7 @@
                       "pattern": "^gpt-5[.-]4-(fast|ultrafast)$",
                       "result": {
                         "text": "GPT-5.4 ($1)",
-                        "index": 53
+                        "index": 55
                       }
                     }
                   },
@@ -4218,7 +4268,7 @@
                       "pattern": "^gpt-5[.-]3-codex$",
                       "result": {
                         "text": "GPT-5.3 Codex",
-                        "index": 54
+                        "index": 56
                       }
                     }
                   },
@@ -4228,7 +4278,7 @@
                       "pattern": "^gpt-5[.-]3-codex-(fast|ultrafast)$",
                       "result": {
                         "text": "GPT-5.3 Codex ($1)",
-                        "index": 55
+                        "index": 57
                       }
                     }
                   },
@@ -4238,7 +4288,7 @@
                       "pattern": "^kimi-k3$",
                       "result": {
                         "text": "Kimi K3",
-                        "index": 56
+                        "index": 58
                       }
                     }
                   },
@@ -4248,7 +4298,7 @@
                       "pattern": "^kimi-k3-(fast|ultrafast)$",
                       "result": {
                         "text": "Kimi K3 ($1)",
-                        "index": 57
+                        "index": 59
                       }
                     }
                   },
@@ -4258,7 +4308,7 @@
                       "pattern": "^kimi-k3[.-]1-pro$",
                       "result": {
                         "text": "Kimi K3.1 Pro",
-                        "index": 58
+                        "index": 60
                       }
                     }
                   },
@@ -4268,7 +4318,7 @@
                       "pattern": "^kimi-k3[.-]1-pro-(fast|ultrafast)$",
                       "result": {
                         "text": "Kimi K3.1 Pro ($1)",
-                        "index": 59
+                        "index": 61
                       }
                     }
                   },
@@ -4278,7 +4328,7 @@
                       "pattern": "^glm-5[.-]3$",
                       "result": {
                         "text": "GLM 5.3",
-                        "index": 60
+                        "index": 62
                       }
                     }
                   },
@@ -4288,7 +4338,7 @@
                       "pattern": "^glm-5[.-]3-(fast|ultrafast)$",
                       "result": {
                         "text": "GLM 5.3 ($1)",
-                        "index": 61
+                        "index": 63
                       }
                     }
                   },
@@ -4298,7 +4348,7 @@
                       "pattern": "^glm-5[.-]2$",
                       "result": {
                         "text": "GLM 5.2",
-                        "index": 62
+                        "index": 64
                       }
                     }
                   },
@@ -4308,7 +4358,7 @@
                       "pattern": "^glm-5[.-]2-(fast|ultrafast)$",
                       "result": {
                         "text": "GLM 5.2 ($1)",
-                        "index": 63
+                        "index": 65
                       }
                     }
                   },
@@ -4318,7 +4368,7 @@
                       "pattern": "^gemini-4-neon$",
                       "result": {
                         "text": "Gemini 4 Neon",
-                        "index": 64
+                        "index": 66
                       }
                     }
                   },
@@ -4328,7 +4378,7 @@
                       "pattern": "^gemini-4-neon-(fast|ultrafast)$",
                       "result": {
                         "text": "Gemini 4 Neon ($1)",
-                        "index": 65
+                        "index": 67
                       }
                     }
                   },
@@ -4338,7 +4388,7 @@
                       "pattern": "^gemini-4-carbon$",
                       "result": {
                         "text": "Gemini 4 Carbon",
-                        "index": 66
+                        "index": 68
                       }
                     }
                   },
@@ -4348,7 +4398,7 @@
                       "pattern": "^gemini-4-carbon-(fast|ultrafast)$",
                       "result": {
                         "text": "Gemini 4 Carbon ($1)",
-                        "index": 67
+                        "index": 69
                       }
                     }
                   },
@@ -4358,7 +4408,7 @@
                       "pattern": "^gemini-4-hydrogen$",
                       "result": {
                         "text": "Gemini 4 Hydrogen",
-                        "index": 68
+                        "index": 70
                       }
                     }
                   },
@@ -4368,7 +4418,7 @@
                       "pattern": "^gemini-4-hydrogen-(fast|ultrafast)$",
                       "result": {
                         "text": "Gemini 4 Hydrogen ($1)",
-                        "index": 69
+                        "index": 71
                       }
                     }
                   },
@@ -4378,7 +4428,7 @@
                       "pattern": "^deepseek-v4-pro$",
                       "result": {
                         "text": "DeepSeek V4 Pro",
-                        "index": 70
+                        "index": 72
                       }
                     }
                   },
@@ -4388,7 +4438,7 @@
                       "pattern": "^deepseek-v4-pro-(fast|ultrafast)$",
                       "result": {
                         "text": "DeepSeek V4 Pro ($1)",
-                        "index": 71
+                        "index": 73
                       }
                     }
                   },
@@ -4398,7 +4448,7 @@
                       "pattern": "^deepseek-v4[.-]1-flash(?:-\\d+)?$",
                       "result": {
                         "text": "DeepSeek V4.1 Flash",
-                        "index": 72
+                        "index": 74
                       }
                     }
                   },
@@ -4408,7 +4458,7 @@
                       "pattern": "^deepseek-v4[.-]1-flash(?:-\\d+)?-(fast|ultrafast)$",
                       "result": {
                         "text": "DeepSeek V4.1 Flash ($1)",
-                        "index": 73
+                        "index": 75
                       }
                     }
                   }
@@ -5486,7 +5536,7 @@
       "id": 316,
       "type": "bargauge",
       "title": "Codex speed mix",
-      "description": "Tokens by speed for GPT-6.2 Astra, GPT-6.2 Sol, GPT-6 Astra, GPT-6.1 Sol and GPT-6.1 Terra. Terra supports Standard and Fast; the others also support Ultrafast. Missing speed metadata is labelled no tag. Shows the seven biggest; Codex by model & speed has them all.",
+      "description": "GPT-6.3 Astra and GPT-6.1 Terra support Standard and Fast. GPT-6.2 Astra, GPT-6.2 Sol, GPT-6 Astra and GPT-6.1 Sol also support Ultrafast. Missing speed metadata is labelled no tag. The seven largest token counts appear here. Codex by model & speed shows all rows.",
       "datasource": {
         "type": "prometheus",
         "uid": "vm"
@@ -5504,7 +5554,7 @@
             "uid": "vm"
           },
           "refId": "A",
-          "expr": "sort_desc(topk(7, sum by (model,speed)(max_over_time(aiobs_codex_speed_tokens_total{origin=\"client\",provider=\"codex\",model=~\"gpt-6.2-astra|gpt-6.2-sol|gpt-6-astra|gpt-6.1-sol|gpt-6.1-terra\",provider=~\"$provider\",model=~\"$model\",billing!=\"api\"}[400d] @ (${__to} / 1000)) - (max_over_time(aiobs_codex_speed_tokens_total{origin=\"client\",provider=\"codex\",model=~\"gpt-6.2-astra|gpt-6.2-sol|gpt-6-astra|gpt-6.1-sol|gpt-6.1-terra\",provider=~\"$provider\",model=~\"$model\",billing!=\"api\"}[400d] @ (${__from} / 1000)) or max_over_time(aiobs_codex_speed_tokens_total{origin=\"client\",provider=\"codex\",model=~\"gpt-6.2-astra|gpt-6.2-sol|gpt-6-astra|gpt-6.1-sol|gpt-6.1-terra\",provider=~\"$provider\",model=~\"$model\",billing!=\"api\"}[400d] @ (${__to} / 1000)) * 0)) > 0))",
+          "expr": "sort_desc(topk(7, sum by (model,speed)(max_over_time(aiobs_codex_speed_tokens_total{origin=\"client\",provider=\"codex\",model=~\"gpt-6.3-astra|gpt-6.2-astra|gpt-6.2-sol|gpt-6-astra|gpt-6.1-sol|gpt-6.1-terra\",provider=~\"$provider\",model=~\"$model\",billing!=\"api\"}[400d] @ (${__to} / 1000)) - (max_over_time(aiobs_codex_speed_tokens_total{origin=\"client\",provider=\"codex\",model=~\"gpt-6.3-astra|gpt-6.2-astra|gpt-6.2-sol|gpt-6-astra|gpt-6.1-sol|gpt-6.1-terra\",provider=~\"$provider\",model=~\"$model\",billing!=\"api\"}[400d] @ (${__from} / 1000)) or max_over_time(aiobs_codex_speed_tokens_total{origin=\"client\",provider=\"codex\",model=~\"gpt-6.3-astra|gpt-6.2-astra|gpt-6.2-sol|gpt-6-astra|gpt-6.1-sol|gpt-6.1-terra\",provider=~\"$provider\",model=~\"$model\",billing!=\"api\"}[400d] @ (${__to} / 1000)) * 0)) > 0))",
           "legendFormat": "{{model}} {{speed}}",
           "instant": true,
           "range": false
@@ -5559,6 +5609,63 @@
           }
         },
         "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "gpt-6.3-astra standard"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Astra 6.3 Standard"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#48626e"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "gpt-6.3-astra fast"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Astra 6.3 Fast"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#1f93b5"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "gpt-6.3-astra unknown"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Astra 6.3 no tag"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#55534e"
+                }
+              }
+            ]
+          },
           {
             "matcher": {
               "id": "byName",

@@ -11,6 +11,7 @@ import json
 from collections import defaultdict
 from datetime import datetime
 
+from aiobs_collector.prices import rate_for
 from aiobs_collector.lane_codex_speed import _timestamp
 
 _MARKERS = ('"session_meta"', '"turn_context"', '"token_count"')
@@ -19,7 +20,8 @@ _MARKERS = ('"session_meta"', '"turn_context"', '"token_count"')
 def speed_tokens(paths, modes: dict, since_date=None) -> dict:
     """-> {(local date, model, kind, speed): tokens}; kind is input (uncached),
     cache_read or output (reasoning included); speed is standard, fast,
-    ultrafast or unknown."""
+    ultrafast or unknown. Astra 6.3 long requests use a separate long_context_
+    kind so the daily split preserves both price tier and speed."""
     split = defaultdict(float)
     seen = set()
     for path in sorted(paths):
@@ -78,8 +80,15 @@ def speed_tokens(paths, modes: dict, since_date=None) -> dict:
                             break
                         # Never reuse an older tier after the model changes.
                         speed = boundary[2] if boundary[1] == model else "unknown"
+                    prefix = ""
+                    if model == "gpt-6.3-astra":
+                        if speed == "ultrafast":
+                            speed = "unknown"
+                        prompt = (info.get("last_token_usage") or {}).get("input_tokens", delta[0])
+                        if prompt > rate_for(model, date).long_context_threshold:
+                            prefix = "long_context_"
                     cached = min(delta[0], delta[1])  # cached input is a subset of input
                     for kind, value in (("input", delta[0] - cached), ("cache_read", cached), ("output", delta[2])):
                         if value:
-                            split[(date, model, kind, speed)] += value
+                            split[(date, model, prefix + kind, speed)] += value
     return dict(split)

@@ -87,6 +87,22 @@ class CodexSpeedTests(unittest.TestCase):
                     self.assertAlmostEqual(self.latest(samples, CREDITS),
                                            ((prompt - 40) * 25 + 40 * 1.25 + 10 * 125) / 1e6 * multiplier)
 
+    def test_astra_63_fast_and_long_context_without_ultrafast(self):
+        model = "gpt-6.3-astra"
+        for prompt in (272000, 272001):
+            for speed, factor in (("standard", 1), ("fast", 2), ("ultrafast", 1)):
+                with self.subTest(prompt=prompt, speed=speed):
+                    p = self.rollout([context(model=model), usage(input=prompt)])
+                    s = normalize_rollouts([p], self.modes(speed, model=model), NOW)
+                    label = "unknown" if speed == "ultrafast" else speed
+                    self.assertEqual(self.latest(s, TOKENS, model=model, speed=label), prompt + 10)
+                    inp, out = (16, 60) if prompt > 272000 else (8, 40)
+                    expected = ((prompt - 40 + 40 * .05) * inp + 10 * out) * factor / 1e6
+                    self.assertAlmostEqual(self.latest(s, VALUE), expected)
+                    credits = ((prompt - 40) * 200 + 40 * 10 + 10 * 1000) * factor / 1e6
+                    for metric in (ALLOWANCE, CREDITS):
+                        self.assertAlmostEqual(self.latest(s, metric), 0 if label == "unknown" else credits)
+
     def test_gpt_62_models_use_their_own_credit_rates_and_multipliers(self):
         cases = {"gpt-6.2-astra": (200, 10, 1000, 8, 0.40, 40), "gpt-6.2-sol": (50, 2.5, 250, 2, 0.10, 10)}
         for model, (c_in, c_cached, c_out, usd_in, usd_cached, usd_out) in cases.items():

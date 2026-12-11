@@ -46,8 +46,9 @@ COLORS = {"claude-code": "#d95926", "codex": "#3987e5", "droid": "#199e70",
 CLIENT_NAMES = {"claude-code": "Claude Code", "codex": "Codex", "droid": "Droid",
                 "grok": "Grok CLI", "openrouter": "OpenRouter"}
 # Codex models with speed tiers in the token speed mix.
-# The names carry the version: two Astras and two Sols are in use.
-SPEED_MODELS = {"gpt-6.2-astra": "Astra 6.2", "gpt-6.2-sol": "Sol 6.2", "gpt-6-astra": "Astra 6",
+# Keep the version visible when multiple generations appear together.
+SPEED_MODELS = {"gpt-6.3-astra": "Astra 6.3",
+                "gpt-6.2-astra": "Astra 6.2", "gpt-6.2-sol": "Sol 6.2", "gpt-6-astra": "Astra 6",
                 "gpt-6.1-sol": "Sol 6.1", "gpt-6.1-terra": "Terra 6.1"}
 # One cyan ramp, dim to bright: the brighter the pill, the dearer the tier.
 SPEEDS = {"standard": ("Standard", "#48626e"), "fast": ("Fast", "#1f93b5"),
@@ -59,6 +60,7 @@ MODEL_NAMES = {
     "claude-opus-4-8": "Opus 4.8", "claude-opus-4-7": "Opus 4.7", "claude-sonnet-5-5": "Sonnet 5.5",
     "claude-sonnet-5": "Sonnet 5", "claude-sonnet-4-5": "Sonnet 4.5", "claude-haiku-5-5": "Haiku 5.5",
     "claude-haiku-4-5": "Haiku 4.5", "claude-haiku-3-5": "Haiku 3.5",
+    "gpt-6[.-]3-astra": "GPT-6.3 Astra",
     "gpt-6[.-]2-astra": "GPT-6.2 Astra", "gpt-6[.-]2-sol": "GPT-6.2 Sol", "gpt-6-sol": "GPT-6 Sol",
     "codex-auto-review": "Auto-review",
     "gpt-6-astra": "GPT-6 Astra", "gpt-6-luna": "GPT-6 Luna", "gpt-6[.-]1-sol": "GPT-6.1 Sol",
@@ -122,9 +124,9 @@ TEXT = {
     "tokens_day": "Tokens per local day by client.",
     "kinds": "Where this period's tokens went. Cache reads are context re-sent from the provider's cache, billed "
              "at a fraction of the input price.",
-    "speed": "Tokens by speed for GPT-6.2 Astra, GPT-6.2 Sol, GPT-6 Astra, GPT-6.1 Sol and GPT-6.1 Terra. Terra "
-             "supports Standard and Fast; the others also support Ultrafast. Missing speed metadata is "
-             "labelled no tag. Shows the seven biggest; Codex by model & speed has them all.",
+    "speed": "GPT-6.3 Astra and GPT-6.1 Terra support Standard and Fast. GPT-6.2 Astra, GPT-6.2 Sol, GPT-6 Astra "
+             "and GPT-6.1 Sol also support Ultrafast. Missing speed metadata is labelled no tag. "
+             "The seven largest token counts appear here. Codex by model & speed shows all rows.",
     "codex_speed": "Every Codex model this period, split by speed. Each model's total from Models is split "
                    "using its speed-tagged API value. Requests with no speed metadata are no tag, valued at "
                    "Standard. A model the speed feed does not cover (GPT-6 Luna and older models) shows its "
@@ -531,7 +533,7 @@ def body_panels():
     speed_mix = [override(f"{model} {speed}", ("displayName", f"{name} {label}"),
                           ("color", {"mode": "fixed", "fixedColor": color}))
                  for model, name in SPEED_MODELS.items() for speed, (label, color) in SPEEDS.items()
-                 if model != "gpt-6.1-terra" or speed != "ultrafast"]
+                 if model not in {"gpt-6.1-terra", "gpt-6.3-astra"} or speed != "ultrafast"]
     by = "provider,model"
     value_by_model = union(period(VALUE, SEL, by), period(OR_COST, SEL_OR, by))
     fallback = f"({period(FALLBACK, SEL)} or vector(0))"

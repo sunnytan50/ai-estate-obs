@@ -43,6 +43,24 @@ class CodexSpeedSplitTests(unittest.TestCase):
         self.assertEqual(split[(DAY, "gpt-6-astra", "output", "fast")], 10)
         self.assertEqual(split[(DAY, "gpt-6.1-sol", "input", "standard")], 50)
 
+    def test_astra_63_split_prices_long_fast_and_short_standard_once(self):
+        from aiobs_collector.lane_usage import day_entries, VALUE, FALLBACK
+        model = "gpt-6.3-astra"
+        a = self.rollout([context("a", model), usage()], name="a.jsonl")
+        b = self.rollout([context("b", model), usage(input=300000)], name="b.jsonl")
+        modes = {"thread/a": [[TS - 1, model, "standard", "subscription"]],
+                 "thread/b": [[TS - 1, model, "fast", "subscription"]]}
+        split = speed_tokens([a, b], modes)
+        self.assertEqual(sum(split.values()), 300120)
+        row = {"client": "codex", "modelId": model, "cost": 123,
+               "tokens": {"input": 300020, "cacheRead": 80, "output": 20}}
+        doc = {"contributions": [{"date": DAY, "clients": [row]}]}
+        entries = day_entries(doc, {}, split)[DAY]
+        expected = (60 * 8 + 40 * .4 + 10 * 40 + 2 * (299960 * 16 + 40 * .8 + 10 * 60)) / 1e6
+        self.assertAlmostEqual(entries[VALUE, "codex", model, ""], expected)
+        self.assertNotIn((FALLBACK, "codex", model, ""), entries)
+        self.assertEqual(day_entries(doc, {}, {})[DAY][FALLBACK, "codex", model, ""], 123)
+
     def test_missing_metadata_is_unknown(self):
         split = speed_tokens([self.rollout([context(), usage()])], {})
         self.assertEqual(split[(DAY, "gpt-6-astra", "input", "unknown")], 60)

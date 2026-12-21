@@ -41,10 +41,10 @@ GROK_RESETS = "aiobs_grok_plan_resets_at_seconds"
 GROK_OBSERVED = "aiobs_grok_plan_observed_at_seconds"
 
 COLORS = {"claude-code": "#d95926", "codex": "#3987e5", "droid": "#199e70",
-          "grok": "#c98500", "openrouter": "#9085e9"}
+          "grok": "#c98500", "openrouter": "#9085e9", "antigravity-cli": "#c2608f"}
 # What a person calls each client; the raw label stays the matcher so colours follow the entity.
 CLIENT_NAMES = {"claude-code": "Claude Code", "codex": "Codex", "droid": "Droid",
-                "grok": "Grok CLI", "openrouter": "OpenRouter"}
+                "grok": "Grok CLI", "openrouter": "OpenRouter", "antigravity-cli": "Antigravity"}
 # Codex models with speed tiers in the token speed mix.
 # Keep the version visible when multiple generations appear together.
 SPEED_MODELS = {"gpt-6.3-astra": "Astra 6.3",
@@ -56,7 +56,8 @@ SPEEDS = {"standard": ("Standard", "#48626e"), "fast": ("Fast", "#1f93b5"),
 # Model id (as a regex fragment; Droid writes dots as hyphens) -> the name people use.
 MODEL_NAMES = {
     "claude-fable-5-2": "Fable 5.2", "claude-fable-5-1": "Fable 5.1", "claude-fable-5": "Fable 5",
-    "claude-mythos-5-2": "Mythos 5.2", "claude-mythos-5-1": "Mythos 5.1", "claude-opus-5-5": "Opus 5.5", "claude-opus-5": "Opus 5",
+    "claude-mythos-5-2": "Mythos 5.2", "claude-mythos-5-1": "Mythos 5.1",
+    "claude-opus-5-6": "Opus 5.6", "claude-sonnet-5-6": "Sonnet 5.6", "claude-opus-5-5": "Opus 5.5", "claude-opus-5": "Opus 5",
     "claude-opus-4-8": "Opus 4.8", "claude-opus-4-7": "Opus 4.7", "claude-sonnet-5-5": "Sonnet 5.5",
     "claude-sonnet-5": "Sonnet 5", "claude-sonnet-4-5": "Sonnet 4.5", "claude-haiku-5-5": "Haiku 5.5",
     "claude-haiku-4-5": "Haiku 4.5", "claude-haiku-3-5": "Haiku 3.5",
@@ -68,6 +69,10 @@ MODEL_NAMES = {
     "gpt-5[.-]5": "GPT-5.5", "gpt-5[.-]4": "GPT-5.4", "gpt-5[.-]3-codex": "GPT-5.3 Codex",
     "kimi-k3": "Kimi K3", "kimi-k3[.-]1-pro": "Kimi K3.1 Pro", "glm-5[.-]3": "GLM 5.3", "glm-5[.-]2": "GLM 5.2",
     "gemini-4-neon": "Gemini 4 Neon", "gemini-4-carbon": "Gemini 4 Carbon",
+    "gemini-4-argon": "Gemini 4 Argon", "gemini-helium": "Gemini Helium",
+    "gemini-3[.-]1-pro-preview": "Gemini 3.1 Pro", "gemini-3[.-]5-flash": "Gemini 3.5 Flash",
+    "glm-5[.-]4": "GLM 5.4", "grok-4[.-]6": "Grok 4.6", "grok-4[.-]7": "Grok 4.7",
+    "qwen4-omlx": "Qwen4 (local)",
     "gemini-4-hydrogen": "Gemini 4 Hydrogen", "deepseek-v4-pro": "DeepSeek V4 Pro",
     "deepseek-v4[.-]1-flash(?:-\\d+)?": "DeepSeek V4.1 Flash",
 }
@@ -80,8 +85,10 @@ TO, FROM = "(${__to} / 1000)", "(${__from} / 1000)"
 # The start of the equally long period just before the picked one.
 BEFORE = "((2 * ${__from} - ${__to}) / 1000)"
 DAYS = "((${__to} - ${__from}) / 86400000)"
-OFFSET = ("(round(((${__to:date:H} * 3600 + ${__to:date:m} * 60 + ${__to:date:s} - (${__to:date:seconds} % 86400)"
-          " + 129600) % 86400 - 43200) / 900) * 900)")
+# Dubai is UTC+04:00 year-round. Date formatting variables can inherit
+# the viewer's time zone, so calculate the Today card from UTC directly.
+REPORTING_ZONE = "Asia/Dubai"
+OFFSET = 4 * 3600
 MIDNIGHT = f"(floor((now() + {OFFSET}) / 86400) * 86400 - {OFFSET})"
 # Anchor each source window: an outer @ now() makes VictoriaMetrics round the
 # expression's implicit subquery, delaying recovery and outage indications.
@@ -171,7 +178,8 @@ one total per session, so a session that runs past midnight is dated to a single
 **Pricing** in the Models table: *list price* is the vendor's official rate, *estimate* means no official rate
 exists (tokscale's estimate is used), *real spend* is OpenRouter's bill.
 
-Checked on 14 Nov 2026: token counts for Claude Code, Codex and Droid matched the raw logs for the previous
+Checked on 21 Dec 2026: Droid's token counts matched its own session files exactly, and the Anthropic, OpenAI and
+Google rates were read from the vendors' live pricing pages. Checked on 14 Nov 2026: token counts for Claude Code, Codex and Droid matched the raw logs for the previous
 eight days, and the Anthropic and OpenAI rates were rechecked against the vendors' live pricing pages.
 """
 
@@ -280,6 +288,16 @@ def model_mappings(with_speed):
     return mappings
 
 
+def model_series_names():
+    """Everyday names for the "client / model" series of the per-model chart."""
+    return [override(f"^{client} / (?:[^/]+/)?{fragment}{suffix}$",
+                     ("displayName", f"{name}{tag} · {CLIENT_NAMES[client]}"), regexp=True)
+            for client, family in (("claude-code", "claude-"), ("codex", ("gpt-", "codex-")), ("droid", ""))
+            for fragment, name in MODEL_NAMES.items() if fragment.startswith(family)
+            for suffix, tag in (("", ""),) + ((("-fast", " Fast"), ("-ultrafast", " Ultrafast"))
+                                              if client == "droid" and fragment.startswith(("claude-", "gpt-")) else ())]
+
+
 def pill_mapping(entries):
     """{raw value: (shown text, colour)} -> value mappings for a pill cell. The pill takes its colour
     from the text it shows, so the shown text is mapped to the colour as well."""
@@ -311,6 +329,11 @@ def stat(pid, pos, exprs, unit, decimals, text, title="", color=None, thresholds
     }
 
 
+def named_text(*names):
+    """The help text of a card that shows several values: one paragraph per value."""
+    return "\n\n".join(f"**{name}:** {TEXT[key]}" for name, key in names)
+
+
 def card(pid, x, w, exprs, unit, decimals, text, **kwargs):
     """A headline card: the top row, always instant."""
     return stat(pid, (x, 0, w, 3), exprs, unit, decimals, text, **kwargs)
@@ -339,7 +362,8 @@ def bars(pid, pos, title, text, expr, legend, unit, shades=False, legend_table=F
             "fieldConfig": {"defaults": {"color": {"mode": "palette-classic-by-name"}, "unit": unit, "min": 0,
                                          "custom": copy.deepcopy(BAR_FIELD), "mappings": [],
                                          "thresholds": steps((None, "green"))},
-                            "overrides": [override("Time", ("unit", "time:D MMM"))] + provider_colors(shades)}}
+                            "overrides": [override("Time", ("unit", "time:D MMM"))] + provider_colors(shades)
+                            + (model_series_names() if shades else [])}}
 
 
 def bar_list(pid, pos, title, text, expr, legend, unit, decimals, overrides, title_size=13, value_size=17,
@@ -378,20 +402,22 @@ def header_cards():
     before = scalar_sum(period(VALUE, SEL, start=BEFORE, end=FROM), period(OR_COST, SEL_OR, start=BEFORE, end=FROM))
     quiet = ("color", {"mode": "fixed", "fixedColor": MUTED})
     return [
-        card(101, 0, 5, [("API value", value), ("Before", before)], "currencyUSD", 2, TEXT["value"], color=ACCENT,
+        card(101, 0, 6, [("API value", value), ("Before", before)], "currencyUSD", 2, TEXT["value"], color=ACCENT,
              overrides=[override("Before", quiet)], value_size=24, lines=True),
-        card(103, 5, 3, [("Today", scalar_sum(since_midnight(VALUE, SEL), since_midnight(OR_COST, SEL_OR)))],
-             "currencyUSD", 2, TEXT["today"]),
-        card(108, 8, 3, [("Avg per day", f"({value}) / {DAYS}")], "currencyUSD", 2, TEXT["average"]),
-        card(102, 11, 3, [("Tokens", scalar_sum(period(TOKENS, SEL), period(OR_TOKENS, SEL_OR)))],
-             "short", 1, TEXT["tokens"]),
+        # Grafana stacks panels one per line on a phone, so values that belong together share a card.
+        card(103, 6, 8, [("Today", scalar_sum(since_midnight(VALUE, SEL), since_midnight(OR_COST, SEL_OR))),
+                         ("Avg per day", f"({value}) / {DAYS}"),
+                         ("Tokens", scalar_sum(period(TOKENS, SEL), period(OR_TOKENS, SEL_OR)))],
+             "currencyUSD", 2, named_text(("Today", "today"), ("Avg per day", "average"), ("Tokens", "tokens")),
+             overrides=[override("Tokens", ("unit", "short"), ("decimals", 1))], value_size=22),
         card(105, 14, 4, [("Codex limit", used), ("resets in", resets)], "percentunit", 0, TEXT["limit"],
              thresholds=steps((None, GOOD), (0.7, WARN), (0.9, BAD)),
              overrides=[override("resets in", ("unit", "s"), ("decimals", 1), quiet)], value_size=22, lines=True),
-        card(106, 18, 3, [("Codex credits", f"last_over_time({CREDITS}[2h] @ now())")], "short", 1,
-             TEXT["credits"]),
-        card(107, 21, 3, [("Pipeline", PIPELINE)], "none", 0, TEXT["pipeline"],
-             thresholds=steps((None, GOOD), (1, BAD)), mappings=pipeline_map, value_size=22),
+        card(106, 18, 6, [("Codex credits", f"last_over_time({CREDITS}[2h] @ now())"), ("Pipeline", PIPELINE)],
+             "short", 1, named_text(("Codex credits", "credits"), ("Pipeline", "pipeline")),
+             color="text", overrides=[override("Pipeline", ("unit", "none"), ("decimals", 0),
+                                               ("mappings", pipeline_map), ("color", {"mode": "thresholds"}),
+                                               ("thresholds", steps((None, GOOD), (1, BAD))))], value_size=22),
     ]
 
 
@@ -480,13 +506,12 @@ def models_table(pid, pos):
                    {"type": "special", "options": {"match": "null",
                                                    "result": {"text": "list price", "color": MUTED, "index": 2}}}]
     panel = table_base(pid, pos, "Models", TEXT["models"], {ref: exprs[ref] for ref in "ABCDEF"})
-    defaults = table_defaults()
-    defaults["custom"]["filterable"] = True
-    panel["fieldConfig"] = {"defaults": defaults, "overrides": [
-        override("Client", ("custom.width", 122), ("mappings", pill_mapping(clients)),
+    # No per-column filter icons: the Client and Model pickers do that job, and the icons clip the headers.
+    panel["fieldConfig"] = {"defaults": table_defaults(), "overrides": [
+        override("Client", ("custom.width", 112), ("mappings", pill_mapping(clients)),
                  ("custom.cellOptions", {"type": "pill"})),
-        override("Model", ("custom.minWidth", 150), ("mappings", model_mappings(with_speed=True))),
-        override("API value", ("custom.width", 100), ("unit", "currencyUSD"), ("decimals", 2),
+        override("Model", ("custom.minWidth", 124), ("mappings", model_mappings(with_speed=True))),
+        override("API value", ("custom.width", 88), ("unit", "currencyUSD"), ("decimals", 2),
                  ("custom.align", "right")),
         override("Share", *share_bar(MUTED, 150)),
         override("Tokens", ("custom.width", 106), ("decimals", 2), ("custom.align", "right")),
@@ -496,7 +521,7 @@ def models_table(pid, pos):
         override("Pricing", ("custom.width", 116), ("mappings", pricing_map),
                  ("custom.cellOptions", {"type": "color-text"})),
     ]}
-    panel["transformations"] = table_transforms({"provider": "Client", "model": "Model"}, names,
+    panel["transformations"] = table_transforms({"model": "Model", "provider": "Client"}, names,
                                                 ["C", "D", "A", "B", "E", "F"], "API value", limit=60)
     # Rows with no tokens (a zero-value leftover series) stay out, as before.
     panel["transformations"][4]["options"]["filters"][0]["fieldName"] = "Tokens"
@@ -558,15 +583,18 @@ def body_panels():
                     client_speed_split(SEL + ',provider="droid"'), COLORS["droid"]),
 
         row(301, 25, "All models"),
-        stat(324, (0, 26, 6, 3), [("Models used", f"count(({value_by_model}) > 0) or vector(0)")], "none", 0,
-             TEXT["models_used"], title="Models used"),
-        stat(325, (6, 26, 6, 3), [("At official prices", f"1 - ({fallback} / {period(VALUE, SEL)})")],
-             "percentunit", 1, TEXT["official"], title="At official prices",
-             thresholds=steps((None, WARN), (0.9, GOOD))),
-        stat(326, (12, 26, 6, 3), [("Estimated", fallback)], "currencyUSD", 2, TEXT["estimated"],
-             title="On an estimate"),
-        stat(327, (18, 26, 6, 3), [("OpenRouter", f"{period(OR_COST, SEL_OR)} or vector(0)")],
-             "currencyUSD", 2, TEXT["openrouter"], title="OpenRouter spend", color=COLORS["openrouter"]),
+        stat(324, (0, 26, 12, 3), [("Models used", f"count(({value_by_model}) > 0) or vector(0)"),
+                                   ("OpenRouter spend", f"{period(OR_COST, SEL_OR)} or vector(0)")],
+             "currencyUSD", 2, named_text(("Models used", "models_used"), ("OpenRouter spend", "openrouter")),
+             color="text", value_size=22, overrides=[
+                 override("Models used", ("unit", "none"), ("decimals", 0)),
+                 override("OpenRouter spend", ("color", {"mode": "fixed", "fixedColor": COLORS["openrouter"]}))]),
+        stat(325, (12, 26, 12, 3), [("At official prices", f"1 - ({fallback} / {period(VALUE, SEL)})"),
+                                    ("On an estimate", fallback)],
+             "currencyUSD", 2, named_text(("At official prices", "official"), ("On an estimate", "estimated")),
+             color="text", value_size=22, overrides=[
+                 override("At official prices", ("unit", "percentunit"), ("decimals", 1),
+                          ("color", {"mode": "thresholds"}), ("thresholds", steps((None, WARN), (0.9, GOOD))))]),
         models_table(312, (0, 29, 24, 11)),
         bars(313, (0, 40, 24, 10), "API value per day by model", TEXT["per_model"],
              f"topk_max(10, {union(daily(VALUE, SEL, 'provider,model'), daily(OR_COST, SEL_OR, 'provider,model'))})",
@@ -578,7 +606,7 @@ def body_panels():
         bar_list(315, (16, 51, 8, 8), "Tokens by kind", TEXT["kinds"],
                  f"sort_desc({add(period(TOKENS, SEL, 'kind'), period(OR_TOKENS, SEL_OR, 'kind'))} > 0)",
                  "{{kind}}", "short", 2,
-                 [override(k, ("displayName", v)) for k, v in kinds.items()]),
+                 [override(k, ("displayName", v)) for k, v in kinds.items()], name_placement="top"),
 
         row(303, 59, "Plans & limits"),
         line_chart(317, (0, 60, 7, 8), "Codex weekly limit used", TEXT["limit_chart"],
@@ -633,7 +661,7 @@ def build(existing: dict, uid: str) -> dict:
                 "options": [], "hide": 0, "skipUrlSync": False}
 
     def link(title, url, tip, period_link):
-        return {"asDropdown": False, "icon": "dashboard" if period_link else "external link",
+        return {"asDropdown": False, "icon": "",
                 "includeVars": period_link, "keepTime": not period_link, "tags": [], "targetBlank": False,
                 "title": title, "tooltip": tip, "type": "link", "url": url}
 
@@ -643,7 +671,7 @@ def build(existing: dict, uid: str) -> dict:
         "description": "What your AI usage is worth at official API list prices, where it went (client, model, "
                        "speed, tokens), your plan limits and the local GPU box. Pick a period with the buttons "
                        "or the time picker; totals follow it. How to read it: About these numbers, at the bottom.",
-        "tags": ["aiobs"], "timezone": "browser", "editable": True, "graphTooltip": 1, "schemaVersion": 39,
+        "tags": ["aiobs"], "timezone": REPORTING_ZONE, "editable": True, "graphTooltip": 1, "schemaVersion": 39,
         "version": existing.get("version", 1), "refresh": "5m",
         "time": {"from": "now/M", "to": "now"},
         "timepicker": {"refresh_intervals": ["1m", "5m", "15m", "1h"]},
@@ -653,8 +681,8 @@ def build(existing: dict, uid: str) -> dict:
                   link("This month", f"{base}?from=now%2FM&to=now", "This calendar month so far", True),
                   link("Last month", f"{base}?from=now-1M%2FM&to=now-1M%2FM", "The whole previous calendar month", True),
                   link("Last 30 days", f"{base}?from=now-30d&to=now", "A rolling 30 days", True),
-                  link("GPU Detail", "/d/aiobs-gpu/gpu-detail", "Open the GPU detail dashboard", False),
-                  link("Inference Detail", "/d/aiobs-inference/inference-detail",
+                  link("GPU", "/d/aiobs-gpu/gpu-detail", "Open the GPU detail dashboard", False),
+                  link("Inference", "/d/aiobs-inference/inference-detail",
                        "Open the inference detail dashboard", False)],
         "templating": {"list": [
             variable("provider", "Client",

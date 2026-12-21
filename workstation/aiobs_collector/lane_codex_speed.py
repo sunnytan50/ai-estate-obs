@@ -142,6 +142,22 @@ def _timestamp(value: str) -> float:
     return datetime.fromisoformat(value.replace("Z", "+00:00")).timestamp()
 
 
+def _turn_start(record):
+    """The first request can start before midnight and finish after it."""
+    try:
+        return _timestamp(record["timestamp"])
+    except (KeyError, TypeError, ValueError, AttributeError, OverflowError):
+        return None
+
+
+def _report_date(model, start, end):
+    # Tokscale 4.14 dates a Codex request at turn start, then at the prior
+    # distinct token event. Match it on 6.3 without changing historical models.
+    # Join diagnostics and enforce retention at the actual event time.
+    instant = start if model == "gpt-6.3-astra" and start is not None and start <= end else end
+    return datetime.fromtimestamp(instant).date().isoformat()
+
+
 def normalize_rollouts(paths, modes: dict, now_ms: int, *, attributions=None,
                        historical_modes=None, historical_cutoff_ms=0) -> list[Sample]:
     """Freeze emitted classifications so late diagnostics cannot move counters.
@@ -157,7 +173,7 @@ def normalize_rollouts(paths, modes: dict, now_ms: int, *, attributions=None,
     seen = set()
     now_s = now_ms / 1000
     for path in sorted(paths):
-        thread = turn = model = None
+        thread = turn = model = request_start = None
         previous = None
         # errors="replace": a final line still being written can end mid-character.
         with open(path, encoding="utf-8", errors="replace") as handle:
@@ -178,6 +194,7 @@ def normalize_rollouts(paths, modes: dict, now_ms: int, *, attributions=None,
                     thread = payload.get("id")
                 elif typ == "turn_context":
                     turn, model = payload.get("turn_id"), payload.get("model")
+                    request_start = _turn_start(record)
                 elif typ == "event_msg" and payload.get("type") == "token_count":
                     info = payload.get("info") or {}
                     total = info.get("total_token_usage") if isinstance(info, dict) else None
@@ -197,7 +214,11 @@ def normalize_rollouts(paths, modes: dict, now_ms: int, *, attributions=None,
                     delta = current if reset else tuple(max(0, a - b) for a, b in zip(current, previous))
                     previous = current
                     fingerprint = (turn, record["timestamp"], current)
-                    if not any(delta) or fingerprint in seen:
+                    if not any(delta):
+                        continue
+                    date = _report_date(model, request_start, timestamp)
+                    request_start = timestamp
+                    if fingerprint in seen:
                         continue
                     seen.add(fingerprint)  # inherited fork history counts once
                     if model not in CREDIT_RATES or timestamp * 1000 < now_ms - RETENTION_MS:
@@ -228,7 +249,6 @@ def normalize_rollouts(paths, modes: dict, now_ms: int, *, attributions=None,
                     cached_input = min(delta[0], delta[1])
                     values = {"input": delta[0] - cached_input,
                               "cache_read": cached_input, "output": delta[2]}
-                    date = datetime.fromtimestamp(timestamp).date().isoformat()
                     for kind, value in values.items():
                         if value:
                             key = (date, model, speed, billing, kind)

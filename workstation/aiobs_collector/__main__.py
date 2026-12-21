@@ -26,6 +26,7 @@ call is attempted.
 """
 
 import argparse
+import os
 import sys
 import time
 from datetime import datetime
@@ -198,7 +199,11 @@ def filter_for_push(samples: list, state: dict, now_ms: int, backfill: bool) -> 
             selected.append(sample)
             continue
         lane = _lane_for_sample(sample)
-        if lane is None or (lane in _GRACE_LANES and sample.ts_ms >= yesterday_start_ms):
+        # A request spanning Dubai midnight can arrive after the first
+        # day-end push. Refresh just the corresponding Astra speed rows
+        # while the usage ledger still treats yesterday as provisional.
+        astra_speed = lane == "codex-speed" and sample.labels.get("model") == "gpt-6.3-astra"
+        if lane is None or ((lane in _GRACE_LANES or astra_speed) and sample.ts_ms >= yesterday_start_ms):
             selected.append(sample)
             continue
         high_water_ts = state.get(f"push:{lane}:max_ts_ms")
@@ -549,5 +554,18 @@ def main(argv=None) -> int:
     return 0
 
 
+# One reporting day for the standalone collector, its child processes and
+# the estate dashboard. Keep this aligned with Tokscale scanner.bucketTimezone.
+REPORTING_ZONE = "Asia/Dubai"
+
+
+def _set_reporting_timezone():
+    # The collector uses local datetime conversions for all day boundaries.
+    # Set TZ before reading state or computing any day, including on travel.
+    os.environ["TZ"] = REPORTING_ZONE
+    time.tzset()
+
+
 if __name__ == "__main__":
+    _set_reporting_timezone()
     sys.exit(main())

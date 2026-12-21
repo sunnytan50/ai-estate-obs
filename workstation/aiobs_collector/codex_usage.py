@@ -9,10 +9,9 @@ kind, speed). The usage lane turns them into shares; unknown stays unknown.
 
 import json
 from collections import defaultdict
-from datetime import datetime
 
 from aiobs_collector.prices import rate_for
-from aiobs_collector.lane_codex_speed import _timestamp
+from aiobs_collector.lane_codex_speed import _report_date, _timestamp, _turn_start
 
 _MARKERS = ('"session_meta"', '"turn_context"', '"token_count"')
 
@@ -25,7 +24,7 @@ def speed_tokens(paths, modes: dict, since_date=None) -> dict:
     split = defaultdict(float)
     seen = set()
     for path in sorted(paths):
-        thread = turn = model = None
+        thread = turn = model = request_start = None
         previous = None
         try:
             # errors="replace": Codex appends while we read; a final line can end mid-character.
@@ -48,6 +47,7 @@ def speed_tokens(paths, modes: dict, since_date=None) -> dict:
                     thread = payload.get("id")
                 elif typ == "turn_context":
                     turn, model = payload.get("turn_id"), payload.get("model")
+                    request_start = _turn_start(record)
                 elif typ == "event_msg" and payload.get("type") == "token_count":
                     info = payload.get("info")
                     total = info.get("total_token_usage") if isinstance(info, dict) else None
@@ -66,12 +66,15 @@ def speed_tokens(paths, modes: dict, since_date=None) -> dict:
                     delta = current if reset else tuple(max(0, a - b) for a, b in zip(current, previous))
                     previous = current
                     fingerprint = (turn, record["timestamp"], current)
-                    if not any(delta) or fingerprint in seen:
+                    if not any(delta):
+                        continue
+                    date = _report_date(model, request_start, timestamp)
+                    request_start = timestamp
+                    if fingerprint in seen:
                         continue
                     seen.add(fingerprint)  # inherited fork history counts once
                     if not model:
                         continue
-                    date = datetime.fromtimestamp(timestamp).date().isoformat()
                     if since_date is not None and date < since_date:
                         continue
                     speed = "unknown"

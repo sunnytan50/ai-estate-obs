@@ -10,6 +10,8 @@ Rates are USD per million tokens, copied from the vendors' own pricing pages:
     Moonshot   https://platform.kimi.ai/docs/pricing/chat                (fetched 2026-10-15)
     OpenAI     https://learn.chatgpt.com/docs/agent-configuration/speed  (fetched 2026-10-20)
     OpenAI     https://developers.openai.com/api/docs/models/gpt-6.2-astra and /gpt-6.2-sol (fetched 2026-11-28)
+    Anthropic  the pricing page above, for Opus 5.6 and Sonnet 5.6       (fetched 2026-12-21)
+    Google     https://ai.google.dev/gemini-api/docs/pricing             (fetched 2026-12-21)
 
 Both main pricing pages were fetched again on 2026-11-28: no existing entry differed.
 
@@ -72,6 +74,11 @@ TABLE = {
     "claude-fable-5-1": (_anthropic(10, 50, read=0.025),),
     "claude-mythos-5-1": (_anthropic(10, 50, read=0.025),),
     "claude-opus-5-5": (_anthropic(4, 20, read=0.05, fast=2.0),),
+    # Opus 5.6 and Sonnet 5.6: pricing page fetched 2026-12-21, first used here that day. Same rates
+    # as 5.5: Opus $4/$20, cache read $0.20, writes $5/$8, Fast $8/$40; Sonnet $2/$10, cache read
+    # $0.10, writes $2.50/$4, no Fast price listed.
+    "claude-opus-5-6": (_anthropic(4, 20, read=0.05, fast=2.0),),
+    "claude-sonnet-5-6": (_anthropic(2, 10, read=0.05),),
     # Sonnet 5.5 cache reads are 0.05x input ($0.10), not 0.1x: official pricing page checked
     # 2026-11-14. The corrected entry starts on the oldest day not yet frozen.
     "claude-sonnet-5-5": (_anthropic(2, 10), Rate(2, 10, 0.10, 2.5, 4.0, since="2026-11-13")),
@@ -127,6 +134,15 @@ TABLE = {
     "gpt-5.3-codex": (_openai(1.75, 0.175, 1.75, 14, fast=2.0),),
     # Moonshot: cache writes 1x input (5-minute TTL), 2x (1-hour).
     "kimi-k3": (Rate(3.00, 15.00, 0.30, 3.00, 6.00),),
+    # Google Gemini 4: pricing page fetched 2026-12-21. One flat rate, no prompt-size tier; thinking
+    # is billed as output; cached input 0.05x. Cache writes cost plain input until 2027-01-11 and
+    # 1.25x input from 2027-01-12. Entries start on the oldest day not yet frozen.
+    "gemini-4-neon": (Rate(3, 15, 0.15, 3, 3, since="2026-12-21"),
+                      Rate(3, 15, 0.15, 3.75, 3.75, since="2027-01-12")),
+    "gemini-4-carbon": (Rate(4, 20, 0.20, 4, 4, since="2026-12-21"),
+                        Rate(4, 20, 0.20, 5, 5, since="2027-01-12")),
+    "gemini-4-hydrogen": (Rate(1.5, 7.5, 0.075, 1.5, 1.5, since="2026-12-21"),
+                          Rate(1.5, 7.5, 0.075, 1.875, 1.875, since="2027-01-12")),
     # Deliberately absent: DeepSeek (priced by time of day; off-peak is half) and
     # gpt-5.5 (2x input past 272K, window unverified). Daily aggregates resolve
     # neither, so tokscale's estimate stays, flagged as such.

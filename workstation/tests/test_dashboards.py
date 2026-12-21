@@ -295,7 +295,8 @@ class TestEstateDashboard(unittest.TestCase):
 
     def test_header_cards_are_instant_and_live_cards_pin_now(self):
         cards = [p for p in self.dash["panels"] if p.get("type") == "stat" and p["gridPos"]["y"] == 0]
-        self.assertEqual(len(cards), 7)
+        # Four cards, not seven: a phone stacks panels one per line (2026-12-21).
+        self.assertEqual(len(cards), 4)
         for card in cards:
             for t in card["targets"]:
                 self.assertTrue(t.get("instant"), f"card {card['id']} {t['refId']} must be instant")
@@ -444,9 +445,29 @@ class TestEstateDashboard(unittest.TestCase):
         for title in ("API value per day", "By client", "Models", "API value per day by model",
                       "Tokens per day", "Tokens by kind", "Codex speed mix", "Codex by model & speed",
                       "Claude Code by model & speed", "Droid by model & speed", "Codex weekly limit used",
-                      "Codex credits", "Grok bots plan", "At official prices", "About these numbers",
+                      "Codex credits", "Grok bots plan", "About these numbers",
                       "Local GPU & inference", "Pipeline & Hermes", "Estate Timeline", "Collector Lanes"):
             self.assertIn(title, titles)
+
+    def test_every_summary_value_is_shown(self):
+        shown = {t.get("legendFormat") for p in self.dash["panels"] if p.get("type") == "stat" for t in p["targets"]}
+        for name in ("API value", "Before", "Today", "Avg per day", "Tokens", "Codex limit", "resets in",
+                     "Codex credits", "Pipeline", "Models used", "At official prices", "On an estimate",
+                     "OpenRouter spend"):
+            self.assertIn(name, shown)
+
+    def test_newest_models_have_everyday_names(self):
+        for title in ("Models", "Claude Code by model & speed", "Droid by model & speed"):
+            text = json.dumps(next(p for p in self.dash["panels"] if p.get("title") == title)["fieldConfig"])
+            for name in ("Opus 5.6", "Sonnet 5.6", "Gemini 4 Neon"):
+                self.assertIn(f'"{name}"', text, title)
+        chart = next(p for p in self.dash["panels"] if p.get("title") == "API value per day by model")
+        names = {o["matcher"]["options"]: q["value"] for o in chart["fieldConfig"]["overrides"]
+                 for q in o["properties"] if q["id"] == "displayName"}
+        for raw, name in (("claude-code / claude-opus-5-6", "Opus 5.6 · Claude Code"),
+                          ("codex / gpt-6.3-astra", "GPT-6.3 Astra · Codex"),
+                          ("droid / claude-opus-5-5-fast", "Opus 5.5 Fast · Droid")):
+            self.assertEqual([v for k, v in names.items() if re.fullmatch(k, raw)], [name])
 
     def test_no_estimate_panels_remain(self):
         for panel, expr in _exprs(self.dash):

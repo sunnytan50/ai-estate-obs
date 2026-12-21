@@ -152,5 +152,24 @@ class RateTableTests(unittest.TestCase):
             self.assertEqual(rate_for("m", "2026-10-01").input, 2)
 
 
+class December2026ModelsTest(unittest.TestCase):
+    """Rates read from the vendors' live pricing pages on 2026-12-21."""
+
+    def test_opus_and_sonnet_5_6(self):
+        opus, sonnet = rate_for("claude-opus-5-6", "2026-12-21"), rate_for("claude-sonnet-5-6", "2026-12-21")
+        for rate, want in ((opus, (4, 20, 0.20, 5, 8)), (sonnet, (2, 10, 0.10, 2.5, 4))):
+            got = (rate.input, rate.output, rate.cache_read, rate.cache_write_5m, rate.cache_write_1h)
+            for a, b in zip(got, want):
+                self.assertAlmostEqual(a, b)
+        self.assertAlmostEqual(value_usd(opus, {"output": 1_000_000}, "fast"), 40.0)
+
+    def test_gemini_4_keeps_frozen_days_and_changes_cache_writes_in_january(self):
+        self.assertIsNone(rate_for("gemini-4-neon", "2026-12-20"))
+        tokens = {"input": 1_428_276, "output": 224_002 + 23_279, "cache_read": 6_956_250}
+        self.assertAlmostEqual(value_usd(rate_for("gemini-4-neon", "2026-12-21"), tokens), 9.04, places=2)
+        self.assertAlmostEqual(rate_for("gemini-4-neon", "2027-01-11").cache_write_5m, 3.0)
+        self.assertAlmostEqual(rate_for("gemini-4-neon", "2027-01-12").cache_write_5m, 3.75)
+
+
 if __name__ == "__main__":
     unittest.main()

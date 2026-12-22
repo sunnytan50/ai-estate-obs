@@ -1,0 +1,25 @@
+[Unit]
+Description=Read-only loopback model metrics for vmagent
+After=network.target
+PartOf=vmagent.service
+[Service]
+Type=simple
+ExecStart=/usr/bin/python3 -I -B /opt/aiobs/qwengine_metrics.py
+DynamicUser=yes
+NoNewPrivileges=yes
+ProtectHome=yes
+ProtectSystem=strict
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+ProtectKernelModules=yes
+RestrictAddressFamilies=AF_INET AF_UNIX
+IPAddressDeny=any
+IPAddressAllow=localhost
+UMask=0077
+Restart=on-failure
+RestartSec=5
+MemoryMax=96M
+[Install]
+WantedBy=vmagent.service

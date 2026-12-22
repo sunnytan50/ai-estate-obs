@@ -11,7 +11,7 @@
   "editable": true,
   "graphTooltip": 1,
   "schemaVersion": 39,
-  "version": 2,
+  "version": 4,
   "refresh": "30s",
   "time": {
     "from": "now-24h",
@@ -86,8 +86,8 @@
           "type": "prometheus",
           "uid": "vm"
         },
-        "definition": "query_result(count by (model_name)(last_over_time({__name__=~\"vllm:num_requests_running|sglang:num_running_reqs\",job=\"llm\",host=~\"$host\"}[30d])))",
-        "query": "query_result(count by (model_name)(last_over_time({__name__=~\"vllm:num_requests_running|sglang:num_running_reqs\",job=\"llm\",host=~\"$host\"}[30d])))",
+        "definition": "query_result(count by (model_name)(last_over_time({__name__=~\"qwengine:num_requests_running|vllm:num_requests_running|sglang:num_running_reqs\",job=\"llm\",host=~\"$host\"}[30d])))",
+        "query": "query_result(count by (model_name)(last_over_time({__name__=~\"qwengine:num_requests_running|vllm:num_requests_running|sglang:num_running_reqs\",job=\"llm\",host=~\"$host\"}[30d])))",
         "regex": "/model_name=\"([^\"]+)\"/",
         "refresh": 1,
         "sort": 1,
@@ -205,6 +205,21 @@
                 }
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "D"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#55b6a4"
+                }
+              }
+            ]
           }
         ]
       },
@@ -260,6 +275,17 @@
           "instant": true,
           "range": false,
           "refId": "C"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "vm"
+          },
+          "expr": "max by (model_name)(last_over_time(qwengine:num_requests_running{job=\"llm\",host=~\"$host\"}[2m])) @ now()",
+          "legendFormat": "Qwengine · {{model_name}}",
+          "instant": true,
+          "range": false,
+          "refId": "D"
         }
       ]
     },
@@ -337,7 +363,7 @@
             "type": "prometheus",
             "uid": "vm"
           },
-          "expr": "((sum(rate({__name__=~\"vllm:generation_tokens_total|sglang:generation_tokens_total|llamacpp:tokens_predicted_total|llamacpp_tokens_predicted_total\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__interval]) keep_metric_names)) or on() vector(-1)) and on() ((abs(vector(${__to:date:seconds} - ${__from:date:seconds}) - 10800) < 120) and on() (vector(${__to:date:seconds}) > now() - 300))",
+          "expr": "((sum(rate({__name__=~\"qwengine:generation_tokens_total|vllm:generation_tokens_total|sglang:generation_tokens_total|llamacpp:tokens_predicted_total|llamacpp_tokens_predicted_total\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__interval]) keep_metric_names)) or on() vector(-1)) and on() ((abs(vector(${__to:date:seconds} - ${__from:date:seconds}) - 10800) < 120) and on() (vector(${__to:date:seconds}) > now() - 300))",
           "legendFormat": "Generation",
           "instant": false,
           "range": true,
@@ -348,7 +374,7 @@
             "type": "prometheus",
             "uid": "vm"
           },
-          "expr": "(((sum(rate({__name__=~\"vllm:generation_tokens_total|sglang:generation_tokens_total|llamacpp:tokens_predicted_total|llamacpp_tokens_predicted_total\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[1m]) keep_metric_names)) @ now()) or on() vector(-1)) unless on() ((abs(vector(${__to:date:seconds} - ${__from:date:seconds}) - 10800) < 120) and on() (vector(${__to:date:seconds}) > now() - 300))",
+          "expr": "(((sum(rate({__name__=~\"qwengine:generation_tokens_total|vllm:generation_tokens_total|sglang:generation_tokens_total|llamacpp:tokens_predicted_total|llamacpp_tokens_predicted_total\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[1m]) keep_metric_names)) @ now()) or on() vector(-1)) unless on() ((abs(vector(${__to:date:seconds} - ${__from:date:seconds}) - 10800) < 120) and on() (vector(${__to:date:seconds}) > now() - 300))",
           "legendFormat": "Generation",
           "instant": true,
           "range": false,
@@ -434,7 +460,7 @@
             "type": "prometheus",
             "uid": "vm"
           },
-          "expr": "((sum(max_over_time({__name__=~\"vllm:num_requests_running|sglang:num_running_reqs|llamacpp:requests_processing\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__interval]) keep_metric_names)) or on() vector(-1)) and on() ((abs(vector(${__to:date:seconds} - ${__from:date:seconds}) - 10800) < 120) and on() (vector(${__to:date:seconds}) > now() - 300))",
+          "expr": "((sum(max_over_time({__name__=~\"qwengine:num_requests_running|vllm:num_requests_running|sglang:num_running_reqs|llamacpp:requests_processing\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__interval]) keep_metric_names)) or on() vector(-1)) and on() ((abs(vector(${__to:date:seconds} - ${__from:date:seconds}) - 10800) < 120) and on() (vector(${__to:date:seconds}) > now() - 300))",
           "legendFormat": "Running",
           "instant": false,
           "range": true,
@@ -445,7 +471,7 @@
             "type": "prometheus",
             "uid": "vm"
           },
-          "expr": "(((sum(max_over_time({__name__=~\"vllm:num_requests_running|sglang:num_running_reqs|llamacpp:requests_processing\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[1m]) keep_metric_names)) @ now()) or on() vector(-1)) unless on() ((abs(vector(${__to:date:seconds} - ${__from:date:seconds}) - 10800) < 120) and on() (vector(${__to:date:seconds}) > now() - 300))",
+          "expr": "(((sum(max_over_time({__name__=~\"qwengine:num_requests_running|vllm:num_requests_running|sglang:num_running_reqs|llamacpp:requests_processing\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[1m]) keep_metric_names)) @ now()) or on() vector(-1)) unless on() ((abs(vector(${__to:date:seconds} - ${__from:date:seconds}) - 10800) < 120) and on() (vector(${__to:date:seconds}) > now() - 300))",
           "legendFormat": "Running",
           "instant": true,
           "range": false,
@@ -486,6 +512,11 @@
                   "text": "not serving",
                   "color": "#898781",
                   "index": 0
+                },
+                "-2": {
+                  "text": "–",
+                  "color": "#898781",
+                  "index": 1
                 }
               }
             }
@@ -534,7 +565,7 @@
             "type": "prometheus",
             "uid": "vm"
           },
-          "expr": "((sum(max_over_time({__name__=~\"vllm:num_requests_waiting|sglang:num_queue_reqs|llamacpp:requests_deferred\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__interval]) keep_metric_names)) or on() vector(-1)) and on() ((abs(vector(${__to:date:seconds} - ${__from:date:seconds}) - 10800) < 120) and on() (vector(${__to:date:seconds}) > now() - 300))",
+          "expr": "((sum(max_over_time({__name__=~\"vllm:num_requests_waiting|sglang:num_queue_reqs|llamacpp:requests_deferred\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__interval]) keep_metric_names)) or on() (max(last_over_time(qwengine:num_requests_running{job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__interval])) * 0 - 2) or on() vector(-1)) and on() ((abs(vector(${__to:date:seconds} - ${__from:date:seconds}) - 10800) < 120) and on() (vector(${__to:date:seconds}) > now() - 300))",
           "legendFormat": "Queued",
           "instant": false,
           "range": true,
@@ -545,7 +576,7 @@
             "type": "prometheus",
             "uid": "vm"
           },
-          "expr": "(((sum(max_over_time({__name__=~\"vllm:num_requests_waiting|sglang:num_queue_reqs|llamacpp:requests_deferred\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[1m]) keep_metric_names)) @ now()) or on() vector(-1)) unless on() ((abs(vector(${__to:date:seconds} - ${__from:date:seconds}) - 10800) < 120) and on() (vector(${__to:date:seconds}) > now() - 300))",
+          "expr": "(((sum(max_over_time({__name__=~\"vllm:num_requests_waiting|sglang:num_queue_reqs|llamacpp:requests_deferred\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[1m]) keep_metric_names)) @ now()) or on() (max(last_over_time(qwengine:num_requests_running{job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[1m])) @ now() * 0 - 2) or on() vector(-1)) unless on() ((abs(vector(${__to:date:seconds} - ${__from:date:seconds}) - 10800) < 120) and on() (vector(${__to:date:seconds}) > now() - 300))",
           "legendFormat": "Queued",
           "instant": true,
           "range": false,
@@ -725,7 +756,7 @@
             "type": "prometheus",
             "uid": "vm"
           },
-          "expr": "max(histogram_quantile(0.95, sum by (eng, le)(label_replace(increase({__name__=~\"vllm:time_to_first_token_seconds_bucket|sglang:time_to_first_token_seconds_bucket\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[1h]) keep_metric_names, \"eng\", \"$1\", \"__name__\", \"([a-z]+):.*\")))) @ now()",
+          "expr": "max(histogram_quantile(0.95, sum by (eng, le)(label_replace(increase({__name__=~\"qwengine:time_to_first_token_seconds_bucket|vllm:time_to_first_token_seconds_bucket|sglang:time_to_first_token_seconds_bucket\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[1h]) keep_metric_names, \"eng\", \"$1\", \"__name__\", \"([a-z]+):.*\")))) @ now()",
           "legendFormat": "TTFT p95 · 1h",
           "instant": true,
           "range": false,
@@ -796,7 +827,7 @@
             "type": "prometheus",
             "uid": "vm"
           },
-          "expr": "(running_sum(sum(increase({__name__=~\"vllm:e2e_request_latency_seconds_count|sglang:e2e_request_latency_seconds_count\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__interval] offset -$__interval) keep_metric_names))) and on() ((abs(vector(${__from:date:seconds}) - (floor((now() + (round(((${__to:date:H} * 3600 + ${__to:date:m} * 60 + ${__to:date:s} - (${__to:date:seconds} % 86400) + 129600) % 86400 - 43200) / 900) * 900)) / 86400) * 86400 - (round(((${__to:date:H} * 3600 + ${__to:date:m} * 60 + ${__to:date:s} - (${__to:date:seconds} % 86400) + 129600) % 86400 - 43200) / 900) * 900))) < 7200) and on() (vector(${__to:date:seconds}) > now() - 300))",
+          "expr": "(running_sum(sum(increase({__name__=~\"qwengine:e2e_request_latency_seconds_count|vllm:e2e_request_latency_seconds_count|sglang:e2e_request_latency_seconds_count\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__interval] offset -$__interval) keep_metric_names))) and on() ((abs(vector(${__from:date:seconds}) - (floor((now() + (round(((${__to:date:H} * 3600 + ${__to:date:m} * 60 + ${__to:date:s} - (${__to:date:seconds} % 86400) + 129600) % 86400 - 43200) / 900) * 900)) / 86400) * 86400 - (round(((${__to:date:H} * 3600 + ${__to:date:m} * 60 + ${__to:date:s} - (${__to:date:seconds} % 86400) + 129600) % 86400 - 43200) / 900) * 900))) < 7200) and on() (vector(${__to:date:seconds}) > now() - 300))",
           "legendFormat": "Requests today",
           "instant": false,
           "range": true,
@@ -807,7 +838,7 @@
             "type": "prometheus",
             "uid": "vm"
           },
-          "expr": "(sum(increase({__name__=~\"vllm:e2e_request_latency_seconds_count|sglang:e2e_request_latency_seconds_count\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[1d] offset -1d @ (floor((now() + (round(((${__to:date:H} * 3600 + ${__to:date:m} * 60 + ${__to:date:s} - (${__to:date:seconds} % 86400) + 129600) % 86400 - 43200) / 900) * 900)) / 86400) * 86400 - (round(((${__to:date:H} * 3600 + ${__to:date:m} * 60 + ${__to:date:s} - (${__to:date:seconds} % 86400) + 129600) % 86400 - 43200) / 900) * 900))) keep_metric_names)) unless on() ((abs(vector(${__from:date:seconds}) - (floor((now() + (round(((${__to:date:H} * 3600 + ${__to:date:m} * 60 + ${__to:date:s} - (${__to:date:seconds} % 86400) + 129600) % 86400 - 43200) / 900) * 900)) / 86400) * 86400 - (round(((${__to:date:H} * 3600 + ${__to:date:m} * 60 + ${__to:date:s} - (${__to:date:seconds} % 86400) + 129600) % 86400 - 43200) / 900) * 900))) < 7200) and on() (vector(${__to:date:seconds}) > now() - 300))",
+          "expr": "(sum(increase({__name__=~\"qwengine:e2e_request_latency_seconds_count|vllm:e2e_request_latency_seconds_count|sglang:e2e_request_latency_seconds_count\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[1d] offset -1d @ (floor((now() + (round(((${__to:date:H} * 3600 + ${__to:date:m} * 60 + ${__to:date:s} - (${__to:date:seconds} % 86400) + 129600) % 86400 - 43200) / 900) * 900)) / 86400) * 86400 - (round(((${__to:date:H} * 3600 + ${__to:date:m} * 60 + ${__to:date:s} - (${__to:date:seconds} % 86400) + 129600) % 86400 - 43200) / 900) * 900))) keep_metric_names)) unless on() ((abs(vector(${__from:date:seconds}) - (floor((now() + (round(((${__to:date:H} * 3600 + ${__to:date:m} * 60 + ${__to:date:s} - (${__to:date:seconds} % 86400) + 129600) % 86400 - 43200) / 900) * 900)) / 86400) * 86400 - (round(((${__to:date:H} * 3600 + ${__to:date:m} * 60 + ${__to:date:s} - (${__to:date:seconds} % 86400) + 129600) % 86400 - 43200) / 900) * 900))) < 7200) and on() (vector(${__to:date:seconds}) > now() - 300))",
           "legendFormat": "Requests today",
           "instant": true,
           "range": false,
@@ -919,7 +950,7 @@
             "type": "prometheus",
             "uid": "vm"
           },
-          "expr": "sum(rate({__name__=~\"vllm:generation_tokens_total|sglang:generation_tokens_total|llamacpp:tokens_predicted_total|llamacpp_tokens_predicted_total\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__rate_interval]) keep_metric_names)",
+          "expr": "sum(rate({__name__=~\"qwengine:generation_tokens_total|vllm:generation_tokens_total|sglang:generation_tokens_total|llamacpp:tokens_predicted_total|llamacpp_tokens_predicted_total\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__rate_interval]) keep_metric_names)",
           "legendFormat": "generation",
           "instant": false,
           "range": true,
@@ -1045,7 +1076,7 @@
             "type": "prometheus",
             "uid": "vm"
           },
-          "expr": "sum(rate({__name__=~\"vllm:prompt_tokens_by_source_total|sglang:uncached_prompt_tokens_histogram_sum|llamacpp:prompt_tokens_total|llamacpp_prompt_tokens_total\",job=\"llm\",host=~\"$host\",model_name=~\"$model\",source=~\"local_compute|\"}[$__rate_interval]) keep_metric_names)",
+          "expr": "sum(rate({__name__=~\"qwengine:prompt_tokens_by_source_total|vllm:prompt_tokens_by_source_total|sglang:uncached_prompt_tokens_histogram_sum|llamacpp:prompt_tokens_total|llamacpp_prompt_tokens_total\",job=\"llm\",host=~\"$host\",model_name=~\"$model\",source=~\"local_compute|\"}[$__rate_interval]) keep_metric_names)",
           "legendFormat": "computed",
           "instant": false,
           "range": true,
@@ -1056,7 +1087,7 @@
             "type": "prometheus",
             "uid": "vm"
           },
-          "expr": "sum(rate({__name__=~\"vllm:prompt_tokens_by_source_total|sglang:cached_tokens_total|llamacpp:prompt_tokens_cached_total\",job=\"llm\",host=~\"$host\",model_name=~\"$model\",source=~\"local_cache_hit|\"}[$__rate_interval]) keep_metric_names)",
+          "expr": "sum(rate({__name__=~\"qwengine:prompt_tokens_by_source_total|vllm:prompt_tokens_by_source_total|sglang:cached_tokens_total|llamacpp:prompt_tokens_cached_total\",job=\"llm\",host=~\"$host\",model_name=~\"$model\",source=~\"local_cache_hit|\"}[$__rate_interval]) keep_metric_names)",
           "legendFormat": "from cache",
           "instant": false,
           "range": true,
@@ -1183,7 +1214,7 @@
             "type": "prometheus",
             "uid": "vm"
           },
-          "expr": "sum(max_over_time({__name__=~\"vllm:num_requests_running|sglang:num_running_reqs|llamacpp:requests_processing\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__interval]) keep_metric_names)",
+          "expr": "sum(max_over_time({__name__=~\"qwengine:num_requests_running|vllm:num_requests_running|sglang:num_running_reqs|llamacpp:requests_processing\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__interval]) keep_metric_names)",
           "legendFormat": "running",
           "instant": false,
           "range": true,
@@ -1323,7 +1354,7 @@
             "type": "prometheus",
             "uid": "vm"
           },
-          "expr": "max(histogram_quantile(0.5, sum by (eng, le)(label_replace(rate({__name__=~\"vllm:time_to_first_token_seconds_bucket|sglang:time_to_first_token_seconds_bucket\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__rate_interval]) keep_metric_names, \"eng\", \"$1\", \"__name__\", \"([a-z]+):.*\"))))",
+          "expr": "max(histogram_quantile(0.5, sum by (eng, le)(label_replace(rate({__name__=~\"qwengine:time_to_first_token_seconds_bucket|vllm:time_to_first_token_seconds_bucket|sglang:time_to_first_token_seconds_bucket\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__rate_interval]) keep_metric_names, \"eng\", \"$1\", \"__name__\", \"([a-z]+):.*\"))))",
           "legendFormat": "p50",
           "instant": false,
           "range": true,
@@ -1334,7 +1365,7 @@
             "type": "prometheus",
             "uid": "vm"
           },
-          "expr": "max(histogram_quantile(0.95, sum by (eng, le)(label_replace(rate({__name__=~\"vllm:time_to_first_token_seconds_bucket|sglang:time_to_first_token_seconds_bucket\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__rate_interval]) keep_metric_names, \"eng\", \"$1\", \"__name__\", \"([a-z]+):.*\"))))",
+          "expr": "max(histogram_quantile(0.95, sum by (eng, le)(label_replace(rate({__name__=~\"qwengine:time_to_first_token_seconds_bucket|vllm:time_to_first_token_seconds_bucket|sglang:time_to_first_token_seconds_bucket\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__rate_interval]) keep_metric_names, \"eng\", \"$1\", \"__name__\", \"([a-z]+):.*\"))))",
           "legendFormat": "p95",
           "instant": false,
           "range": true,
@@ -1615,7 +1646,7 @@
             "type": "prometheus",
             "uid": "vm"
           },
-          "expr": "max(histogram_quantile(0.5, sum by (eng, le)(label_replace(rate({__name__=~\"vllm:e2e_request_latency_seconds_bucket|sglang:e2e_request_latency_seconds_bucket\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__rate_interval]) keep_metric_names, \"eng\", \"$1\", \"__name__\", \"([a-z]+):.*\"))))",
+          "expr": "max(histogram_quantile(0.5, sum by (eng, le)(label_replace(rate({__name__=~\"qwengine:e2e_request_latency_seconds_bucket|vllm:e2e_request_latency_seconds_bucket|sglang:e2e_request_latency_seconds_bucket\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__rate_interval]) keep_metric_names, \"eng\", \"$1\", \"__name__\", \"([a-z]+):.*\"))))",
           "legendFormat": "p50",
           "instant": false,
           "range": true,
@@ -1626,7 +1657,7 @@
             "type": "prometheus",
             "uid": "vm"
           },
-          "expr": "max(histogram_quantile(0.95, sum by (eng, le)(label_replace(rate({__name__=~\"vllm:e2e_request_latency_seconds_bucket|sglang:e2e_request_latency_seconds_bucket\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__rate_interval]) keep_metric_names, \"eng\", \"$1\", \"__name__\", \"([a-z]+):.*\"))))",
+          "expr": "max(histogram_quantile(0.95, sum by (eng, le)(label_replace(rate({__name__=~\"qwengine:e2e_request_latency_seconds_bucket|vllm:e2e_request_latency_seconds_bucket|sglang:e2e_request_latency_seconds_bucket\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__rate_interval]) keep_metric_names, \"eng\", \"$1\", \"__name__\", \"([a-z]+):.*\"))))",
           "legendFormat": "p95",
           "instant": false,
           "range": true,
@@ -1961,7 +1992,7 @@
             "type": "prometheus",
             "uid": "vm"
           },
-          "expr": "sum(increase({__name__=~\"vllm:prefix_cache_hits_total|sglang:cached_tokens_total|llamacpp:prompt_tokens_cached_total\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__interval]) keep_metric_names) / sum(increase({__name__=~\"vllm:prefix_cache_queries_total|sglang:prompt_tokens_total|llamacpp:prompt_tokens_total|llamacpp:prompt_tokens_cached_total\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__interval]) keep_metric_names)",
+          "expr": "sum(increase({__name__=~\"qwengine:prefix_cache_hits_total|vllm:prefix_cache_hits_total|sglang:cached_tokens_total|llamacpp:prompt_tokens_cached_total\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__interval]) keep_metric_names) / sum(increase({__name__=~\"qwengine:prefix_cache_queries_total|vllm:prefix_cache_queries_total|sglang:prompt_tokens_total|llamacpp:prompt_tokens_total|llamacpp:prompt_tokens_cached_total\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__interval]) keep_metric_names)",
           "legendFormat": "prefix hits",
           "instant": false,
           "range": true,
@@ -2155,7 +2186,7 @@
             "type": "prometheus",
             "uid": "vm"
           },
-          "expr": "max(histogram_quantile(0.5, sum by (eng, le)(label_replace(rate({__name__=~\"vllm:request_prompt_tokens_bucket|sglang:prompt_tokens_histogram_bucket\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__rate_interval]) keep_metric_names, \"eng\", \"$1\", \"__name__\", \"([a-z]+):.*\"))))",
+          "expr": "max(histogram_quantile(0.5, sum by (eng, le)(label_replace(rate({__name__=~\"qwengine:request_prompt_tokens_bucket|vllm:request_prompt_tokens_bucket|sglang:prompt_tokens_histogram_bucket\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__rate_interval]) keep_metric_names, \"eng\", \"$1\", \"__name__\", \"([a-z]+):.*\"))))",
           "legendFormat": "prompt p50",
           "instant": false,
           "range": true,
@@ -2166,7 +2197,7 @@
             "type": "prometheus",
             "uid": "vm"
           },
-          "expr": "max(histogram_quantile(0.95, sum by (eng, le)(label_replace(rate({__name__=~\"vllm:request_prompt_tokens_bucket|sglang:prompt_tokens_histogram_bucket\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__rate_interval]) keep_metric_names, \"eng\", \"$1\", \"__name__\", \"([a-z]+):.*\"))))",
+          "expr": "max(histogram_quantile(0.95, sum by (eng, le)(label_replace(rate({__name__=~\"qwengine:request_prompt_tokens_bucket|vllm:request_prompt_tokens_bucket|sglang:prompt_tokens_histogram_bucket\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__rate_interval]) keep_metric_names, \"eng\", \"$1\", \"__name__\", \"([a-z]+):.*\"))))",
           "legendFormat": "prompt p95",
           "instant": false,
           "range": true,
@@ -2177,7 +2208,7 @@
             "type": "prometheus",
             "uid": "vm"
           },
-          "expr": "max(histogram_quantile(0.5, sum by (eng, le)(label_replace(rate({__name__=~\"vllm:request_generation_tokens_bucket|sglang:generation_tokens_histogram_bucket\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__rate_interval]) keep_metric_names, \"eng\", \"$1\", \"__name__\", \"([a-z]+):.*\"))))",
+          "expr": "max(histogram_quantile(0.5, sum by (eng, le)(label_replace(rate({__name__=~\"qwengine:request_generation_tokens_bucket|vllm:request_generation_tokens_bucket|sglang:generation_tokens_histogram_bucket\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__rate_interval]) keep_metric_names, \"eng\", \"$1\", \"__name__\", \"([a-z]+):.*\"))))",
           "legendFormat": "generated p50",
           "instant": false,
           "range": true,
@@ -2188,7 +2219,7 @@
             "type": "prometheus",
             "uid": "vm"
           },
-          "expr": "max(histogram_quantile(0.95, sum by (eng, le)(label_replace(rate({__name__=~\"vllm:request_generation_tokens_bucket|sglang:generation_tokens_histogram_bucket\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__rate_interval]) keep_metric_names, \"eng\", \"$1\", \"__name__\", \"([a-z]+):.*\"))))",
+          "expr": "max(histogram_quantile(0.95, sum by (eng, le)(label_replace(rate({__name__=~\"qwengine:request_generation_tokens_bucket|vllm:request_generation_tokens_bucket|sglang:generation_tokens_histogram_bucket\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__rate_interval]) keep_metric_names, \"eng\", \"$1\", \"__name__\", \"([a-z]+):.*\"))))",
           "legendFormat": "generated p95",
           "instant": false,
           "range": true,
@@ -2449,6 +2480,28 @@
           "instant": false,
           "range": true,
           "refId": "C"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "vm"
+          },
+          "expr": "sum(increase(qwengine:e2e_request_latency_seconds_count{job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__interval])) > 0",
+          "legendFormat": "completed (Qwengine)",
+          "instant": false,
+          "range": true,
+          "refId": "D"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "vm"
+          },
+          "expr": "sum(increase(qwengine:request_failures_total{job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__interval])) > 0",
+          "legendFormat": "failed (Qwengine)",
+          "instant": false,
+          "range": true,
+          "refId": "E"
         }
       ],
       "interval": "1h",
@@ -2604,6 +2657,17 @@
           "instant": false,
           "range": true,
           "refId": "C"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "vm"
+          },
+          "expr": "label_set(max by (model_name)(max_over_time(qwengine:num_requests_running{job=\"llm\",host=~\"$host\"}[$__interval])) * 0 + 1, \"engine\", \"Qwengine\")",
+          "legendFormat": "Qwengine · {{model_name}}",
+          "instant": false,
+          "range": true,
+          "refId": "D"
         }
       ],
       "interval": "5m"
@@ -2781,7 +2845,7 @@
             "type": "prometheus",
             "uid": "vm"
           },
-          "expr": "((max(last_over_time(sglang:spec_accept_rate{job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[10m])) or (sum(increase(llamacpp:spec_decode_num_accepted_tokens_total{job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[1h])) / sum(increase(llamacpp:spec_decode_num_draft_tokens_total{job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[1h])))) @ now()) or on() vector(-1)",
+          "expr": "(((sum(increase(qwengine:spec_accepted_tokens_total{job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[1h])) / sum(increase(qwengine:spec_drafted_tokens_total{job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[1h]))) or max(last_over_time(sglang:spec_accept_rate{job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[10m])) or (sum(increase(llamacpp:spec_decode_num_accepted_tokens_total{job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[1h])) / sum(increase(llamacpp:spec_decode_num_draft_tokens_total{job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[1h])))) @ now()) or on() vector(-1)",
           "legendFormat": "Spec accept",
           "instant": true,
           "range": false,

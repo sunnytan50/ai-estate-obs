@@ -43,11 +43,18 @@
         <string>/usr/bin:/bin:/usr/sbin:/sbin:__NPX_DIR__</string>
     </dict>
 
-    <!-- Run once immediately on bootstrap, then every 600s thereafter. -->
+    <!-- Run on bootstrap and every ten minutes. Missed calendar runs coalesce on wake. -->
     <key>RunAtLoad</key>
     <true/>
-    <key>StartInterval</key>
-    <integer>600</integer>
+    <key>StartCalendarInterval</key>
+    <array>
+        <dict><key>Minute</key><integer>0</integer></dict>
+        <dict><key>Minute</key><integer>10</integer></dict>
+        <dict><key>Minute</key><integer>20</integer></dict>
+        <dict><key>Minute</key><integer>30</integer></dict>
+        <dict><key>Minute</key><integer>40</integer></dict>
+        <dict><key>Minute</key><integer>50</integer></dict>
+    </array>
 
     <key>StandardOutPath</key>
     <string>__LOG_FILE__</string>

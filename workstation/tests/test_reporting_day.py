@@ -14,7 +14,8 @@ class ReportingDayTests(unittest.TestCase):
         path = Path(__file__).resolve().parents[2] / "hub/grafana/dashboards/estate.json"
         dashboard = json.loads(path.read_text())
         self.assertEqual(dashboard["timezone"], REPORTING_ZONE)
-        today = next(p for p in dashboard["panels"] if p["id"] == 103)["targets"][0]["expr"]
+        (today,) = [target["expr"] for panel in dashboard["panels"] for target in panel.get("targets", [])
+                    if target.get("legendFormat") == "Today"]
         self.assertIn("floor((now() + 14400) / 86400) * 86400 - 14400", today)
         self.assertNotIn("__to:date:", today)
 

@@ -42,7 +42,9 @@ ai.google.dev Gemini API pricing.
 
 - Live on the tailnet hub. After the 21:30 collector run Opus 5.6 read $60.57 at list price and its estimate stayed at $48.11.
 - Committed and pushed at the owner's go on 2026-12-21, together with the 12-11 Dubai-day work, which shares these
-  files. Left uncommitted as separate work: the qwengine telemetry, the collector plist template, the 11-11 handoff.
+  files. Committed separately on 2026-12-22: the collector plist template (3e26d9a) and the qwengine telemetry
+  (bc837f8). The 11-11 handoff stays local.
+- The layout described here was replaced on 2026-12-23: see `2026-12-23-dashboard-redesign.md`.
 - Evidence and the previous files: `private/opus56-polish-20261221/` (`before/`, `live-before.json`,
   `collector-state.before.json`, screenshots). To undo the display, restore `before/estate.json` and
   `before/build_estate_dashboard.py`, then rsync `estate.json`. Do not restore collector state.

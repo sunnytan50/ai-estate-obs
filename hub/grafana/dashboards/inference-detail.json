@@ -2,28 +2,65 @@
   "id": null,
   "uid": "aiobs-inference",
   "title": "Inference Detail",
-  "description": "The local inference server in depth, whichever engine is resident (vLLM, SGLang or llama.cpp): throughput, load, latency, KV and prefix cache, request shape and outcomes, engine residency and limits. Header cards and status panels always show the present (a drag-zoom never changes them); charts follow the selected range.",
+  "description": "The local AI server in depth, whichever engine it runs (vLLM, SGLang, Qwengine or llama.cpp): speed, load, response time, cache, request size and how requests ended. The cards at the top always show the present; the charts follow the picked period.",
   "tags": [
     "aiobs",
     "inference"
   ],
-  "timezone": "browser",
+  "timezone": "Asia/Dubai",
   "editable": true,
   "graphTooltip": 1,
   "schemaVersion": 39,
   "version": 4,
   "refresh": "30s",
   "time": {
-    "from": "now-24h",
+    "from": "now-6d/d",
     "to": "now"
   },
   "timepicker": {
     "refresh_intervals": [
-      "10s",
       "30s",
       "1m",
       "5m",
-      "15m"
+      "15m",
+      "1h"
+    ],
+    "quick_ranges": [
+      {
+        "display": "Today",
+        "from": "now/d",
+        "to": "now"
+      },
+      {
+        "display": "Yesterday",
+        "from": "now-1d/d",
+        "to": "now-1d/d"
+      },
+      {
+        "display": "Last 7 days",
+        "from": "now-6d/d",
+        "to": "now"
+      },
+      {
+        "display": "Last 30 days",
+        "from": "now-29d/d",
+        "to": "now"
+      },
+      {
+        "display": "This month",
+        "from": "now/M",
+        "to": "now"
+      },
+      {
+        "display": "Last month",
+        "from": "now-1M/M",
+        "to": "now-1M/M"
+      },
+      {
+        "display": "Last 90 days",
+        "from": "now-89d/d",
+        "to": "now"
+      }
     ]
   },
   "fiscalYearStartMonth": 0,
@@ -31,25 +68,61 @@
   "links": [
     {
       "asDropdown": false,
-      "icon": "dashboard",
+      "icon": "",
+      "includeVars": true,
+      "keepTime": false,
+      "tags": [],
+      "targetBlank": false,
+      "title": "Today",
+      "tooltip": "Today",
+      "type": "link",
+      "url": "/d/aiobs-inference/inference-detail?from=now%2Fd&to=now"
+    },
+    {
+      "asDropdown": false,
+      "icon": "",
+      "includeVars": true,
+      "keepTime": false,
+      "tags": [],
+      "targetBlank": false,
+      "title": "7 days",
+      "tooltip": "Last 7 days",
+      "type": "link",
+      "url": "/d/aiobs-inference/inference-detail?from=now-6d%2Fd&to=now"
+    },
+    {
+      "asDropdown": false,
+      "icon": "",
+      "includeVars": true,
+      "keepTime": false,
+      "tags": [],
+      "targetBlank": false,
+      "title": "30 days",
+      "tooltip": "Last 30 days",
+      "type": "link",
+      "url": "/d/aiobs-inference/inference-detail?from=now-29d%2Fd&to=now"
+    },
+    {
+      "asDropdown": false,
+      "icon": "",
       "includeVars": false,
-      "keepTime": true,
+      "keepTime": false,
       "tags": [],
       "targetBlank": false,
       "title": "AI Estate",
-      "tooltip": "Back to the estate overview",
+      "tooltip": "Back to the overview",
       "type": "link",
       "url": "/d/aiobs-estate/ai-estate"
     },
     {
       "asDropdown": false,
-      "icon": "external link",
+      "icon": "",
       "includeVars": false,
       "keepTime": true,
       "tags": [],
       "targetBlank": false,
-      "title": "GPU Detail",
-      "tooltip": "Open the GPU detail dashboard",
+      "title": "GPU",
+      "tooltip": "The graphics card in detail",
       "type": "link",
       "url": "/d/aiobs-gpu/gpu-detail"
     }
@@ -60,7 +133,6 @@
         "type": "query",
         "name": "host",
         "label": "Box",
-        "description": "Inference box, by the host label vmagent stamps on every sample (listed if seen in the last 30 days).",
         "datasource": {
           "type": "prometheus",
           "uid": "vm"
@@ -81,7 +153,6 @@
         "type": "query",
         "name": "model",
         "label": "Model",
-        "description": "Models served in the last 30 days (vLLM / SGLang model_name). llama.cpp exposes no model label, so it only shows under All; Serving and Engine Residency ignore this filter.",
         "datasource": {
           "type": "prometheus",
           "uid": "vm"
@@ -92,16 +163,12 @@
         "refresh": 1,
         "sort": 1,
         "includeAll": true,
-        "multi": true,
+        "multi": false,
         "allValue": ".*",
         "current": {
           "selected": true,
-          "text": [
-            "All"
-          ],
-          "value": [
-            "$__all"
-          ]
+          "text": "All",
+          "value": "$__all"
         },
         "options": [],
         "hide": 0,
@@ -129,8 +196,8 @@
     {
       "id": 101,
       "type": "stat",
-      "title": "",
-      "description": "Which engine and model the inference server on the box is running right now, whatever the Model filter (llama.cpp exposes no model label). Offline = no engine metrics in the last 2 minutes.",
+      "title": "Now serving",
+      "description": "The engine and the model that are running now, whatever the Model filter says. Not reported: no engine sent figures in the last 2 minutes, so it is off, or it is one this page cannot read.",
       "gridPos": {
         "h": 4,
         "w": 6,
@@ -158,7 +225,7 @@
               }
             ]
           },
-          "noValue": "Offline"
+          "noValue": "Not reported"
         },
         "overrides": [
           {
@@ -216,7 +283,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "#55b6a4"
+                  "fixedColor": "#379582"
                 }
               }
             ]
@@ -248,7 +315,7 @@
             "type": "prometheus",
             "uid": "vm"
           },
-          "expr": "max by (model_name)(last_over_time(vllm:num_requests_running{job=\"llm\",host=~\"$host\"}[2m])) @ now()",
+          "expr": "label_transform(max by (model_name)(last_over_time(vllm:num_requests_running{job=\"llm\",host=~\"$host\"}[2m] @ now())),\"model_name\",\"-\",\"‑\")",
           "legendFormat": "vLLM · {{model_name}}",
           "instant": true,
           "range": false,
@@ -259,7 +326,7 @@
             "type": "prometheus",
             "uid": "vm"
           },
-          "expr": "max by (model_name)(last_over_time(sglang:num_running_reqs{job=\"llm\",host=~\"$host\"}[2m])) @ now()",
+          "expr": "label_transform(max by (model_name)(last_over_time(sglang:num_running_reqs{job=\"llm\",host=~\"$host\"}[2m] @ now())),\"model_name\",\"-\",\"‑\")",
           "legendFormat": "SGLang · {{model_name}}",
           "instant": true,
           "range": false,
@@ -270,7 +337,7 @@
             "type": "prometheus",
             "uid": "vm"
           },
-          "expr": "max(last_over_time(llamacpp:requests_processing{job=\"llm\",host=~\"$host\"}[2m])) @ now()",
+          "expr": "max(last_over_time(llamacpp:requests_processing{job=\"llm\",host=~\"$host\"}[2m] @ now()))",
           "legendFormat": "llama.cpp",
           "instant": true,
           "range": false,
@@ -281,11 +348,22 @@
             "type": "prometheus",
             "uid": "vm"
           },
-          "expr": "max by (model_name)(last_over_time(qwengine:num_requests_running{job=\"llm\",host=~\"$host\"}[2m])) @ now()",
+          "expr": "label_transform(max by (model_name)(last_over_time(qwengine:num_requests_running{job=\"llm\",host=~\"$host\"}[2m] @ now())),\"model_name\",\"-\",\"‑\")",
           "legendFormat": "Qwengine · {{model_name}}",
           "instant": true,
           "range": false,
           "refId": "D"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "vm"
+          },
+          "expr": "vector(0) unless on() max(last_over_time({__name__=~\"vllm:num_requests_running|sglang:num_running_reqs|llamacpp:requests_processing|qwengine:num_requests_running\",job=\"llm\",host=~\"$host\"}[2m] @ now()))",
+          "legendFormat": "Not reported",
+          "instant": true,
+          "range": false,
+          "refId": "E"
         }
       ]
     },
@@ -293,415 +371,11 @@
       "id": 102,
       "type": "stat",
       "title": "",
-      "description": "Decode tokens per second, 1-minute rates over the last 3 hours (any engine). 'not serving' = no engine (for the selected model) reporting.",
+      "description": "**Writing speed:** tokens written per second, over the last minute.\n\n**Running:** requests being answered.\n\n**Waiting:** requests in the queue; any at all means that the engine is full. Qwengine does not report it.\n\n**–:** not reported by this engine.",
       "gridPos": {
-        "h": 4,
-        "w": 3,
+        "h": 2,
+        "w": 18,
         "x": 6,
-        "y": 0
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "vm"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "#3987e5"
-          },
-          "unit": "suffix: tok/s",
-          "mappings": [
-            {
-              "type": "value",
-              "options": {
-                "-1": {
-                  "text": "not serving",
-                  "color": "#898781",
-                  "index": 0
-                }
-              }
-            }
-          ],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          },
-          "decimals": 0,
-          "min": 0
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "orientation": "auto",
-        "textMode": "value_and_name",
-        "wideLayout": false,
-        "colorMode": "none",
-        "graphMode": "area",
-        "justifyMode": "auto",
-        "showPercentChange": false,
-        "text": {
-          "valueSize": 26,
-          "titleSize": 13
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "vm"
-          },
-          "expr": "((sum(rate({__name__=~\"qwengine:generation_tokens_total|vllm:generation_tokens_total|sglang:generation_tokens_total|llamacpp:tokens_predicted_total|llamacpp_tokens_predicted_total\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__interval]) keep_metric_names)) or on() vector(-1)) and on() ((abs(vector(${__to:date:seconds} - ${__from:date:seconds}) - 10800) < 120) and on() (vector(${__to:date:seconds}) > now() - 300))",
-          "legendFormat": "Generation",
-          "instant": false,
-          "range": true,
-          "refId": "A"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "vm"
-          },
-          "expr": "(((sum(rate({__name__=~\"qwengine:generation_tokens_total|vllm:generation_tokens_total|sglang:generation_tokens_total|llamacpp:tokens_predicted_total|llamacpp_tokens_predicted_total\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[1m]) keep_metric_names)) @ now()) or on() vector(-1)) unless on() ((abs(vector(${__to:date:seconds} - ${__from:date:seconds}) - 10800) < 120) and on() (vector(${__to:date:seconds}) > now() - 300))",
-          "legendFormat": "Generation",
-          "instant": true,
-          "range": false,
-          "refId": "B"
-        }
-      ],
-      "timeFrom": "3h",
-      "hideTimeOverride": true,
-      "interval": "1m",
-      "maxDataPoints": 180
-    },
-    {
-      "id": 104,
-      "type": "stat",
-      "title": "",
-      "description": "Requests being processed, peak per minute over the last 3 hours.",
-      "gridPos": {
-        "h": 4,
-        "w": 3,
-        "x": 9,
-        "y": 0
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "vm"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "#3987e5"
-          },
-          "unit": "none",
-          "mappings": [
-            {
-              "type": "value",
-              "options": {
-                "-1": {
-                  "text": "not serving",
-                  "color": "#898781",
-                  "index": 0
-                }
-              }
-            }
-          ],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          },
-          "decimals": 0,
-          "min": 0
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "orientation": "auto",
-        "textMode": "value_and_name",
-        "wideLayout": false,
-        "colorMode": "none",
-        "graphMode": "area",
-        "justifyMode": "auto",
-        "showPercentChange": false,
-        "text": {
-          "valueSize": 26,
-          "titleSize": 13
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "vm"
-          },
-          "expr": "((sum(max_over_time({__name__=~\"qwengine:num_requests_running|vllm:num_requests_running|sglang:num_running_reqs|llamacpp:requests_processing\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__interval]) keep_metric_names)) or on() vector(-1)) and on() ((abs(vector(${__to:date:seconds} - ${__from:date:seconds}) - 10800) < 120) and on() (vector(${__to:date:seconds}) > now() - 300))",
-          "legendFormat": "Running",
-          "instant": false,
-          "range": true,
-          "refId": "A"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "vm"
-          },
-          "expr": "(((sum(max_over_time({__name__=~\"qwengine:num_requests_running|vllm:num_requests_running|sglang:num_running_reqs|llamacpp:requests_processing\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[1m]) keep_metric_names)) @ now()) or on() vector(-1)) unless on() ((abs(vector(${__to:date:seconds} - ${__from:date:seconds}) - 10800) < 120) and on() (vector(${__to:date:seconds}) > now() - 300))",
-          "legendFormat": "Running",
-          "instant": true,
-          "range": false,
-          "refId": "B"
-        }
-      ],
-      "timeFrom": "3h",
-      "hideTimeOverride": true,
-      "interval": "1m",
-      "maxDataPoints": 180
-    },
-    {
-      "id": 105,
-      "type": "stat",
-      "title": "",
-      "description": "Requests waiting for a slot, peak per minute. Anything above 0 means the engine is at capacity (amber).",
-      "gridPos": {
-        "h": 4,
-        "w": 3,
-        "x": 12,
-        "y": 0
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "vm"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
-          "unit": "none",
-          "mappings": [
-            {
-              "type": "value",
-              "options": {
-                "-1": {
-                  "text": "not serving",
-                  "color": "#898781",
-                  "index": 0
-                },
-                "-2": {
-                  "text": "–",
-                  "color": "#898781",
-                  "index": 1
-                }
-              }
-            }
-          ],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "text",
-                "value": null
-              },
-              {
-                "color": "#fab219",
-                "value": 1
-              }
-            ]
-          },
-          "decimals": 0,
-          "min": 0
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "orientation": "auto",
-        "textMode": "value_and_name",
-        "wideLayout": false,
-        "colorMode": "value",
-        "graphMode": "area",
-        "justifyMode": "auto",
-        "showPercentChange": false,
-        "text": {
-          "valueSize": 26,
-          "titleSize": 13
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "vm"
-          },
-          "expr": "((sum(max_over_time({__name__=~\"vllm:num_requests_waiting|sglang:num_queue_reqs|llamacpp:requests_deferred\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__interval]) keep_metric_names)) or on() (max(last_over_time(qwengine:num_requests_running{job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__interval])) * 0 - 2) or on() vector(-1)) and on() ((abs(vector(${__to:date:seconds} - ${__from:date:seconds}) - 10800) < 120) and on() (vector(${__to:date:seconds}) > now() - 300))",
-          "legendFormat": "Queued",
-          "instant": false,
-          "range": true,
-          "refId": "A"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "vm"
-          },
-          "expr": "(((sum(max_over_time({__name__=~\"vllm:num_requests_waiting|sglang:num_queue_reqs|llamacpp:requests_deferred\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[1m]) keep_metric_names)) @ now()) or on() (max(last_over_time(qwengine:num_requests_running{job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[1m])) @ now() * 0 - 2) or on() vector(-1)) unless on() ((abs(vector(${__to:date:seconds} - ${__from:date:seconds}) - 10800) < 120) and on() (vector(${__to:date:seconds}) > now() - 300))",
-          "legendFormat": "Queued",
-          "instant": true,
-          "range": false,
-          "refId": "B"
-        }
-      ],
-      "timeFrom": "3h",
-      "hideTimeOverride": true,
-      "interval": "1m",
-      "maxDataPoints": 180
-    },
-    {
-      "id": 106,
-      "type": "stat",
-      "title": "",
-      "description": "Share of the KV cache in use (vLLM kv_cache_usage_perc / SGLang token_usage), peak per minute. Amber from 90%, red from 98% -- a full cache preempts requests. '–' when no engine reports it (offline, or llama.cpp).",
-      "gridPos": {
-        "h": 4,
-        "w": 3,
-        "x": 15,
-        "y": 0
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "vm"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
-          "unit": "percentunit",
-          "mappings": [
-            {
-              "type": "value",
-              "options": {
-                "-1": {
-                  "text": "–",
-                  "color": "#898781",
-                  "index": 0
-                }
-              }
-            }
-          ],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "text",
-                "value": null
-              },
-              {
-                "color": "#fab219",
-                "value": 0.9
-              },
-              {
-                "color": "#d03b3b",
-                "value": 0.98
-              }
-            ]
-          },
-          "decimals": 0,
-          "min": 0,
-          "max": 1
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "orientation": "auto",
-        "textMode": "value_and_name",
-        "wideLayout": false,
-        "colorMode": "value",
-        "graphMode": "area",
-        "justifyMode": "auto",
-        "showPercentChange": false,
-        "text": {
-          "valueSize": 26,
-          "titleSize": 13
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "vm"
-          },
-          "expr": "((max(max_over_time({__name__=~\"vllm:kv_cache_usage_perc|sglang:token_usage\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__interval]) keep_metric_names)) or on() vector(-1)) and on() ((abs(vector(${__to:date:seconds} - ${__from:date:seconds}) - 10800) < 120) and on() (vector(${__to:date:seconds}) > now() - 300))",
-          "legendFormat": "KV cache",
-          "instant": false,
-          "range": true,
-          "refId": "A"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "vm"
-          },
-          "expr": "(((max(max_over_time({__name__=~\"vllm:kv_cache_usage_perc|sglang:token_usage\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[1m]) keep_metric_names)) @ now()) or on() vector(-1)) unless on() ((abs(vector(${__to:date:seconds} - ${__from:date:seconds}) - 10800) < 120) and on() (vector(${__to:date:seconds}) > now() - 300))",
-          "legendFormat": "KV cache",
-          "instant": true,
-          "range": false,
-          "refId": "B"
-        }
-      ],
-      "timeFrom": "3h",
-      "hideTimeOverride": true,
-      "interval": "1m",
-      "maxDataPoints": 180
-    },
-    {
-      "id": 107,
-      "type": "stat",
-      "title": "",
-      "description": "95th-percentile time to first token over the last hour, per engine histogram (vLLM / SGLang; llama.cpp exports none). 'no data' when nothing finished in the hour or llama.cpp is resident.",
-      "gridPos": {
-        "h": 4,
-        "w": 3,
-        "x": 18,
         "y": 0
       },
       "datasource": {
@@ -714,21 +388,108 @@
             "mode": "fixed",
             "fixedColor": "text"
           },
-          "unit": "s",
-          "mappings": [],
+          "unit": "none",
+          "decimals": 0,
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "-1": {
+                  "text": "–",
+                  "color": "#898781",
+                  "index": 0
+                },
+                "-2": {
+                  "text": "–",
+                  "color": "#898781",
+                  "index": 1
+                }
+              }
+            }
+          ],
+          "noValue": "–",
           "thresholds": {
             "mode": "absolute",
             "steps": [
               {
-                "color": "green",
+                "color": "text",
                 "value": null
               }
             ]
-          },
-          "decimals": 0,
-          "noValue": "no data"
+          }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "A"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix:tok/s"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "C"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "text",
+                      "value": null
+                    },
+                    {
+                      "color": "#a87900",
+                      "value": 1
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "reduceOptions": {
@@ -738,15 +499,15 @@
           "fields": "",
           "values": false
         },
-        "orientation": "auto",
+        "orientation": "vertical",
         "textMode": "value_and_name",
         "wideLayout": false,
-        "colorMode": "none",
+        "colorMode": "value",
         "graphMode": "none",
         "justifyMode": "auto",
         "showPercentChange": false,
         "text": {
-          "valueSize": 26,
+          "valueSize": 20,
           "titleSize": 13
         }
       },
@@ -756,24 +517,46 @@
             "type": "prometheus",
             "uid": "vm"
           },
-          "expr": "max(histogram_quantile(0.95, sum by (eng, le)(label_replace(increase({__name__=~\"qwengine:time_to_first_token_seconds_bucket|vllm:time_to_first_token_seconds_bucket|sglang:time_to_first_token_seconds_bucket\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[1h]) keep_metric_names, \"eng\", \"$1\", \"__name__\", \"([a-z]+):.*\")))) @ now()",
-          "legendFormat": "TTFT p95 · 1h",
+          "expr": "sum(rate({__name__=~\"qwengine:generation_tokens_total|vllm:generation_tokens_total|sglang:generation_tokens_total|llamacpp:tokens_predicted_total|llamacpp_tokens_predicted_total\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[1m] @ now()) keep_metric_names) or on() vector(-1)",
+          "legendFormat": "Writing speed",
           "instant": true,
           "range": false,
           "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "vm"
+          },
+          "expr": "sum(max_over_time({__name__=~\"qwengine:num_requests_running|vllm:num_requests_running|sglang:num_running_reqs|llamacpp:requests_processing\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[1m] @ now()) keep_metric_names) or on() vector(-1)",
+          "legendFormat": "Running",
+          "instant": true,
+          "range": false,
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "vm"
+          },
+          "expr": "sum(max_over_time({__name__=~\"vllm:num_requests_waiting|sglang:num_queue_reqs|llamacpp:requests_deferred\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[1m] @ now()) keep_metric_names) or on() (max(last_over_time(qwengine:num_requests_running{job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[1m] @ now())) * 0 - 2) or on() vector(-1)",
+          "legendFormat": "Waiting",
+          "instant": true,
+          "range": false,
+          "refId": "C"
         }
       ]
     },
     {
-      "id": 108,
+      "id": 106,
       "type": "stat",
       "title": "",
-      "description": "Requests finished since local midnight (vLLM / SGLang request counters; llama.cpp exposes none, so its traffic is not counted): a running sum of 5-minute increases, each window one step ahead so the day starts at midnight and the last step reaches now.",
+      "description": "**Cache used:** how full the engine's working memory is. Amber from 90%, red from 98%: a full one pushes requests out.\n\n**First word:** 95 of 100 requests in the last hour began to answer faster than this.\n\n**Done today:** requests finished since midnight in Dubai.\n\n**–:** not reported by this engine.",
       "gridPos": {
-        "h": 4,
-        "w": 3,
-        "x": 21,
-        "y": 0
+        "h": 2,
+        "w": 18,
+        "x": 6,
+        "y": 2
       },
       "datasource": {
         "type": "prometheus",
@@ -783,23 +566,110 @@
         "defaults": {
           "color": {
             "mode": "fixed",
-            "fixedColor": "#3987e5"
+            "fixedColor": "text"
           },
           "unit": "none",
-          "mappings": [],
+          "decimals": 0,
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "-1": {
+                  "text": "–",
+                  "color": "#898781",
+                  "index": 0
+                },
+                "-2": {
+                  "text": "–",
+                  "color": "#898781",
+                  "index": 1
+                }
+              }
+            }
+          ],
+          "noValue": "–",
           "thresholds": {
             "mode": "absolute",
             "steps": [
               {
-                "color": "green",
+                "color": "text",
                 "value": null
               }
             ]
-          },
-          "decimals": 0,
-          "noValue": "–"
+          }
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "A"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "text",
+                      "value": null
+                    },
+                    {
+                      "color": "#a87900",
+                      "value": 0.9
+                    },
+                    {
+                      "color": "#d03b3b",
+                      "value": 0.98
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "s"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "C"
+            },
+            "properties": [
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "unit",
+                "value": "locale"
+              }
+            ]
+          }
+        ]
       },
       "options": {
         "reduceOptions": {
@@ -809,15 +679,15 @@
           "fields": "",
           "values": false
         },
-        "orientation": "auto",
+        "orientation": "vertical",
         "textMode": "value_and_name",
         "wideLayout": false,
-        "colorMode": "none",
-        "graphMode": "area",
+        "colorMode": "value",
+        "graphMode": "none",
         "justifyMode": "auto",
         "showPercentChange": false,
         "text": {
-          "valueSize": 26,
+          "valueSize": 20,
           "titleSize": 13
         }
       },
@@ -827,10 +697,10 @@
             "type": "prometheus",
             "uid": "vm"
           },
-          "expr": "(running_sum(sum(increase({__name__=~\"qwengine:e2e_request_latency_seconds_count|vllm:e2e_request_latency_seconds_count|sglang:e2e_request_latency_seconds_count\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__interval] offset -$__interval) keep_metric_names))) and on() ((abs(vector(${__from:date:seconds}) - (floor((now() + (round(((${__to:date:H} * 3600 + ${__to:date:m} * 60 + ${__to:date:s} - (${__to:date:seconds} % 86400) + 129600) % 86400 - 43200) / 900) * 900)) / 86400) * 86400 - (round(((${__to:date:H} * 3600 + ${__to:date:m} * 60 + ${__to:date:s} - (${__to:date:seconds} % 86400) + 129600) % 86400 - 43200) / 900) * 900))) < 7200) and on() (vector(${__to:date:seconds}) > now() - 300))",
-          "legendFormat": "Requests today",
-          "instant": false,
-          "range": true,
+          "expr": "max(max_over_time({__name__=~\"vllm:kv_cache_usage_perc|sglang:token_usage\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[1m] @ now()) keep_metric_names) or on() vector(-1)",
+          "legendFormat": "Cache used",
+          "instant": true,
+          "range": false,
           "refId": "A"
         },
         {
@@ -838,21 +708,29 @@
             "type": "prometheus",
             "uid": "vm"
           },
-          "expr": "(sum(increase({__name__=~\"qwengine:e2e_request_latency_seconds_count|vllm:e2e_request_latency_seconds_count|sglang:e2e_request_latency_seconds_count\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[1d] offset -1d @ (floor((now() + (round(((${__to:date:H} * 3600 + ${__to:date:m} * 60 + ${__to:date:s} - (${__to:date:seconds} % 86400) + 129600) % 86400 - 43200) / 900) * 900)) / 86400) * 86400 - (round(((${__to:date:H} * 3600 + ${__to:date:m} * 60 + ${__to:date:s} - (${__to:date:seconds} % 86400) + 129600) % 86400 - 43200) / 900) * 900))) keep_metric_names)) unless on() ((abs(vector(${__from:date:seconds}) - (floor((now() + (round(((${__to:date:H} * 3600 + ${__to:date:m} * 60 + ${__to:date:s} - (${__to:date:seconds} % 86400) + 129600) % 86400 - 43200) / 900) * 900)) / 86400) * 86400 - (round(((${__to:date:H} * 3600 + ${__to:date:m} * 60 + ${__to:date:s} - (${__to:date:seconds} % 86400) + 129600) % 86400 - 43200) / 900) * 900))) < 7200) and on() (vector(${__to:date:seconds}) > now() - 300))",
-          "legendFormat": "Requests today",
+          "expr": "max(histogram_quantile(0.95, sum by (eng, le)(label_replace(increase({__name__=~\"qwengine:time_to_first_token_seconds_bucket|vllm:time_to_first_token_seconds_bucket|sglang:time_to_first_token_seconds_bucket\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[1h] @ now()) keep_metric_names, \"eng\", \"$1\", \"__name__\", \"([a-z]+):.*\")))) or on() vector(-1)",
+          "legendFormat": "First word",
           "instant": true,
           "range": false,
           "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "vm"
+          },
+          "expr": "sum(increase({__name__=~\"qwengine:e2e_request_latency_seconds_count|vllm:e2e_request_latency_seconds_count|sglang:e2e_request_latency_seconds_count\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[1d] offset -1d @ (floor((now() + 14400) / 86400) * 86400 - 14400)) keep_metric_names) or on() vector(-1)",
+          "legendFormat": "Done today",
+          "instant": true,
+          "range": false,
+          "refId": "C"
         }
-      ],
-      "timeFrom": "now/d",
-      "hideTimeOverride": true,
-      "interval": "5m"
+      ]
     },
     {
       "id": 1,
       "type": "row",
-      "title": "Throughput & Load",
+      "title": "Speed and load",
       "collapsed": false,
       "gridPos": {
         "h": 1,
@@ -865,8 +743,8 @@
     {
       "id": 2,
       "type": "timeseries",
-      "title": "Generation",
-      "description": "Decode (generation) tokens per second across whichever engine is resident. $__rate_interval widens with the step so long ranges average instead of aliasing.",
+      "title": "Writing speed",
+      "description": "Tokens the engine writes per second, averaged over each step of the chart.",
       "gridPos": {
         "h": 8,
         "w": 8,
@@ -883,7 +761,7 @@
             "mode": "fixed",
             "fixedColor": "#3987e5"
           },
-          "unit": "suffix: tok/s",
+          "unit": "suffix:tok/s",
           "custom": {
             "drawStyle": "line",
             "lineInterpolation": "smooth",
@@ -927,7 +805,8 @@
               }
             ]
           },
-          "decimals": 0
+          "decimals": 0,
+          "noValue": "Nothing reported"
         },
         "overrides": []
       },
@@ -951,18 +830,48 @@
             "uid": "vm"
           },
           "expr": "sum(rate({__name__=~\"qwengine:generation_tokens_total|vllm:generation_tokens_total|sglang:generation_tokens_total|llamacpp:tokens_predicted_total|llamacpp_tokens_predicted_total\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__rate_interval]) keep_metric_names)",
-          "legendFormat": "generation",
+          "legendFormat": "written",
           "instant": false,
           "range": true,
           "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "vm"
+          },
+          "refId": "axis",
+          "expr": "label_set(1 if ($__range_s <= 86400),\"axis\",\"time:HH:mm\") or label_set(1 if ($__range_s > 86400 and $__range_s <= 259200),\"axis\",\"time:ddd HH:mm\") or label_set(1 if ($__range_s > 259200),\"axis\",\"time:D MMM\")",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "configFromData",
+          "options": {
+            "configRefId": "axis",
+            "applyTo": {
+              "id": "byType",
+              "options": "time"
+            },
+            "mappings": [
+              {
+                "fieldName": "axis",
+                "handlerKey": "unit"
+              }
+            ]
+          }
         }
       ]
     },
     {
       "id": 3,
       "type": "timeseries",
-      "title": "Prefill",
-      "description": "Prompt tokens per second, stacked: computed by the engine (real prefill work) and served from the prefix cache. The engines count differently -- vLLM and SGLang prompt totals include cache hits, llama.cpp's do not -- so each side is taken from its own counter (vLLM prompt_tokens_by_source local_compute / local_cache_hit, SGLang uncached / cached tokens, llama.cpp prompt / prompt_cached tokens). Counting cache hits as prefill overstated vLLM prefill about 5.7x.",
+      "title": "Reading speed",
+      "description": "Prompt tokens per second. Read is what the engine worked through; reused came from its cache at almost no cost.",
       "gridPos": {
         "h": 8,
         "w": 8,
@@ -978,7 +887,7 @@
           "color": {
             "mode": "palette-classic"
           },
-          "unit": "suffix: tok/s",
+          "unit": "suffix:tok/s",
           "custom": {
             "drawStyle": "line",
             "lineInterpolation": "smooth",
@@ -1022,13 +931,14 @@
               }
             ]
           },
-          "decimals": 0
+          "decimals": 0,
+          "noValue": "Nothing reported"
         },
         "overrides": [
           {
             "matcher": {
               "id": "byName",
-              "options": "computed"
+              "options": "read"
             },
             "properties": [
               {
@@ -1043,7 +953,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "from cache"
+              "options": "reused"
             },
             "properties": [
               {
@@ -1077,7 +987,7 @@
             "uid": "vm"
           },
           "expr": "sum(rate({__name__=~\"qwengine:prompt_tokens_by_source_total|vllm:prompt_tokens_by_source_total|sglang:uncached_prompt_tokens_histogram_sum|llamacpp:prompt_tokens_total|llamacpp_prompt_tokens_total\",job=\"llm\",host=~\"$host\",model_name=~\"$model\",source=~\"local_compute|\"}[$__rate_interval]) keep_metric_names)",
-          "legendFormat": "computed",
+          "legendFormat": "read",
           "instant": false,
           "range": true,
           "refId": "A"
@@ -1088,18 +998,48 @@
             "uid": "vm"
           },
           "expr": "sum(rate({__name__=~\"qwengine:prompt_tokens_by_source_total|vllm:prompt_tokens_by_source_total|sglang:cached_tokens_total|llamacpp:prompt_tokens_cached_total\",job=\"llm\",host=~\"$host\",model_name=~\"$model\",source=~\"local_cache_hit|\"}[$__rate_interval]) keep_metric_names)",
-          "legendFormat": "from cache",
+          "legendFormat": "reused",
           "instant": false,
           "range": true,
           "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "vm"
+          },
+          "refId": "axis",
+          "expr": "label_set(1 if ($__range_s <= 86400),\"axis\",\"time:HH:mm\") or label_set(1 if ($__range_s > 86400 and $__range_s <= 259200),\"axis\",\"time:ddd HH:mm\") or label_set(1 if ($__range_s > 259200),\"axis\",\"time:D MMM\")",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "configFromData",
+          "options": {
+            "configRefId": "axis",
+            "applyTo": {
+              "id": "byType",
+              "options": "time"
+            },
+            "mappings": [
+              {
+                "fieldName": "axis",
+                "handlerKey": "unit"
+              }
+            ]
+          }
         }
       ]
     },
     {
       "id": 4,
       "type": "timeseries",
-      "title": "Concurrency",
-      "description": "Requests running and queued, peak per step. A queue that stays above zero means the engine is at capacity.",
+      "title": "Requests at once",
+      "description": "Requests being answered and waiting, the highest number at each point. A queue that stays means the engine is full.",
       "gridPos": {
         "h": 8,
         "w": 8,
@@ -1147,7 +1087,9 @@
               "legend": false,
               "tooltip": false,
               "viz": false
-            }
+            },
+            "axisSoftMax": 4,
+            "axisWidth": 40
           },
           "mappings": [],
           "thresholds": {
@@ -1160,7 +1102,8 @@
             ]
           },
           "decimals": 0,
-          "min": 0
+          "min": 0,
+          "noValue": "Nothing reported"
         },
         "overrides": [
           {
@@ -1181,7 +1124,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "queued"
+              "options": "waiting"
             },
             "properties": [
               {
@@ -1226,18 +1169,48 @@
             "uid": "vm"
           },
           "expr": "sum(max_over_time({__name__=~\"vllm:num_requests_waiting|sglang:num_queue_reqs|llamacpp:requests_deferred\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__interval]) keep_metric_names)",
-          "legendFormat": "queued",
+          "legendFormat": "waiting",
           "instant": false,
           "range": true,
           "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "vm"
+          },
+          "refId": "axis",
+          "expr": "label_set(1 if ($__range_s <= 86400),\"axis\",\"time:HH:mm\") or label_set(1 if ($__range_s > 86400 and $__range_s <= 259200),\"axis\",\"time:ddd HH:mm\") or label_set(1 if ($__range_s > 259200),\"axis\",\"time:D MMM\")",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
         }
       ],
-      "interval": "1m"
+      "interval": "1m",
+      "transformations": [
+        {
+          "id": "configFromData",
+          "options": {
+            "configRefId": "axis",
+            "applyTo": {
+              "id": "byType",
+              "options": "time"
+            },
+            "mappings": [
+              {
+                "fieldName": "axis",
+                "handlerKey": "unit"
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "id": 5,
       "type": "row",
-      "title": "Latency",
+      "title": "Response time",
       "collapsed": false,
       "gridPos": {
         "h": 1,
@@ -1250,8 +1223,8 @@
     {
       "id": 6,
       "type": "timeseries",
-      "title": "Time to First Token",
-      "description": "p50 (solid) and p95 (dashed) time to first token, per engine histogram. Gaps: no request finished in that step, or llama.cpp was resident (it exports no latency histograms; its mean time per generated token is drawn in Inter-token Latency).",
+      "title": "First word",
+      "description": "How long until the first word of the answer. Typical: half of the requests were faster. Slow: 95 of 100 were faster. Gaps mean no requests, or an engine that does not report it.",
       "gridPos": {
         "h": 8,
         "w": 6,
@@ -1312,13 +1285,13 @@
               }
             ]
           },
-          "decimals": 2
+          "noValue": "Nothing reported"
         },
         "overrides": [
           {
             "matcher": {
               "id": "byName",
-              "options": "p95"
+              "options": "slow"
             },
             "properties": [
               {
@@ -1355,7 +1328,7 @@
             "uid": "vm"
           },
           "expr": "max(histogram_quantile(0.5, sum by (eng, le)(label_replace(rate({__name__=~\"qwengine:time_to_first_token_seconds_bucket|vllm:time_to_first_token_seconds_bucket|sglang:time_to_first_token_seconds_bucket\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__rate_interval]) keep_metric_names, \"eng\", \"$1\", \"__name__\", \"([a-z]+):.*\"))))",
-          "legendFormat": "p50",
+          "legendFormat": "typical",
           "instant": false,
           "range": true,
           "refId": "A"
@@ -1366,18 +1339,48 @@
             "uid": "vm"
           },
           "expr": "max(histogram_quantile(0.95, sum by (eng, le)(label_replace(rate({__name__=~\"qwengine:time_to_first_token_seconds_bucket|vllm:time_to_first_token_seconds_bucket|sglang:time_to_first_token_seconds_bucket\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__rate_interval]) keep_metric_names, \"eng\", \"$1\", \"__name__\", \"([a-z]+):.*\"))))",
-          "legendFormat": "p95",
+          "legendFormat": "slow",
           "instant": false,
           "range": true,
           "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "vm"
+          },
+          "refId": "axis",
+          "expr": "label_set(1 if ($__range_s <= 86400),\"axis\",\"time:HH:mm\") or label_set(1 if ($__range_s > 86400 and $__range_s <= 259200),\"axis\",\"time:ddd HH:mm\") or label_set(1 if ($__range_s > 259200),\"axis\",\"time:D MMM\")",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "configFromData",
+          "options": {
+            "configRefId": "axis",
+            "applyTo": {
+              "id": "byType",
+              "options": "time"
+            },
+            "mappings": [
+              {
+                "fieldName": "axis",
+                "handlerKey": "unit"
+              }
+            ]
+          }
         }
       ]
     },
     {
       "id": 7,
       "type": "timeseries",
-      "title": "Inter-token Latency",
-      "description": "p50 and p95 gap between generated tokens for one request -- 1 / this is the per-stream decode speed (17.5 ms is about 57 tok/s). llama.cpp has no histogram: its mean time per generated token (dotted) comes from tokens_predicted_seconds / tokens_predicted. Gaps: no request finished in that step, or llama.cpp was resident (it exports no latency histograms; its mean time per generated token is drawn in Inter-token Latency).",
+      "title": "Per word",
+      "description": "The time between one token and the next in an answer: 20 ms is 50 tokens per second. Typical: half of the requests were faster. Slow: 95 of 100 were faster. Gaps mean no requests, or an engine that does not report it. llama.cpp reports only an average.",
       "gridPos": {
         "h": 8,
         "w": 6,
@@ -1438,13 +1441,13 @@
               }
             ]
           },
-          "decimals": 2
+          "noValue": "Nothing reported"
         },
         "overrides": [
           {
             "matcher": {
               "id": "byName",
-              "options": "p95"
+              "options": "slow"
             },
             "properties": [
               {
@@ -1462,7 +1465,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "mean (llama.cpp)"
+              "options": "average (llama.cpp)"
             },
             "properties": [
               {
@@ -1510,7 +1513,7 @@
             "uid": "vm"
           },
           "expr": "max(histogram_quantile(0.5, sum by (eng, le)(label_replace(rate({__name__=~\"vllm:inter_token_latency_seconds_bucket|sglang:inter_token_latency_seconds_bucket\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__rate_interval]) keep_metric_names, \"eng\", \"$1\", \"__name__\", \"([a-z]+):.*\"))))",
-          "legendFormat": "p50",
+          "legendFormat": "typical",
           "instant": false,
           "range": true,
           "refId": "A"
@@ -1521,7 +1524,7 @@
             "uid": "vm"
           },
           "expr": "max(histogram_quantile(0.95, sum by (eng, le)(label_replace(rate({__name__=~\"vllm:inter_token_latency_seconds_bucket|sglang:inter_token_latency_seconds_bucket\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__rate_interval]) keep_metric_names, \"eng\", \"$1\", \"__name__\", \"([a-z]+):.*\"))))",
-          "legendFormat": "p95",
+          "legendFormat": "slow",
           "instant": false,
           "range": true,
           "refId": "B"
@@ -1532,18 +1535,48 @@
             "uid": "vm"
           },
           "expr": "sum(rate(llamacpp:tokens_predicted_seconds_total{job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__rate_interval])) / sum(rate(llamacpp:tokens_predicted_total{job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__rate_interval]))",
-          "legendFormat": "mean (llama.cpp)",
+          "legendFormat": "average (llama.cpp)",
           "instant": false,
           "range": true,
           "refId": "C"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "vm"
+          },
+          "refId": "axis",
+          "expr": "label_set(1 if ($__range_s <= 86400),\"axis\",\"time:HH:mm\") or label_set(1 if ($__range_s > 86400 and $__range_s <= 259200),\"axis\",\"time:ddd HH:mm\") or label_set(1 if ($__range_s > 259200),\"axis\",\"time:D MMM\")",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "configFromData",
+          "options": {
+            "configRefId": "axis",
+            "applyTo": {
+              "id": "byType",
+              "options": "time"
+            },
+            "mappings": [
+              {
+                "fieldName": "axis",
+                "handlerKey": "unit"
+              }
+            ]
+          }
         }
       ]
     },
     {
       "id": 8,
       "type": "timeseries",
-      "title": "End-to-end Latency",
-      "description": "p50 and p95 total request time, first byte in to last token out. Gaps: no request finished in that step, or llama.cpp was resident (it exports no latency histograms; its mean time per generated token is drawn in Inter-token Latency).",
+      "title": "Full answer",
+      "description": "How long until the last word of the answer. Typical: half of the requests were faster. Slow: 95 of 100 were faster. Gaps mean no requests, or an engine that does not report it.",
       "gridPos": {
         "h": 8,
         "w": 6,
@@ -1604,13 +1637,13 @@
               }
             ]
           },
-          "decimals": 2
+          "noValue": "Nothing reported"
         },
         "overrides": [
           {
             "matcher": {
               "id": "byName",
-              "options": "p95"
+              "options": "slow"
             },
             "properties": [
               {
@@ -1647,7 +1680,7 @@
             "uid": "vm"
           },
           "expr": "max(histogram_quantile(0.5, sum by (eng, le)(label_replace(rate({__name__=~\"qwengine:e2e_request_latency_seconds_bucket|vllm:e2e_request_latency_seconds_bucket|sglang:e2e_request_latency_seconds_bucket\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__rate_interval]) keep_metric_names, \"eng\", \"$1\", \"__name__\", \"([a-z]+):.*\"))))",
-          "legendFormat": "p50",
+          "legendFormat": "typical",
           "instant": false,
           "range": true,
           "refId": "A"
@@ -1658,18 +1691,48 @@
             "uid": "vm"
           },
           "expr": "max(histogram_quantile(0.95, sum by (eng, le)(label_replace(rate({__name__=~\"qwengine:e2e_request_latency_seconds_bucket|vllm:e2e_request_latency_seconds_bucket|sglang:e2e_request_latency_seconds_bucket\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__rate_interval]) keep_metric_names, \"eng\", \"$1\", \"__name__\", \"([a-z]+):.*\"))))",
-          "legendFormat": "p95",
+          "legendFormat": "slow",
           "instant": false,
           "range": true,
           "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "vm"
+          },
+          "refId": "axis",
+          "expr": "label_set(1 if ($__range_s <= 86400),\"axis\",\"time:HH:mm\") or label_set(1 if ($__range_s > 86400 and $__range_s <= 259200),\"axis\",\"time:ddd HH:mm\") or label_set(1 if ($__range_s > 259200),\"axis\",\"time:D MMM\")",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "configFromData",
+          "options": {
+            "configRefId": "axis",
+            "applyTo": {
+              "id": "byType",
+              "options": "time"
+            },
+            "mappings": [
+              {
+                "fieldName": "axis",
+                "handlerKey": "unit"
+              }
+            ]
+          }
         }
       ]
     },
     {
       "id": 9,
       "type": "timeseries",
-      "title": "Queue Time",
-      "description": "p50 and p95 time requests waited before being scheduled -- rises when the KV cache or batch is full. Gaps: no request finished in that step, or llama.cpp was resident (it exports no latency histograms; its mean time per generated token is drawn in Inter-token Latency).",
+      "title": "In the queue",
+      "description": "How long requests waited before the engine started on them. Typical: half of the requests were faster. Slow: 95 of 100 were faster. Gaps mean no requests, or an engine that does not report it.",
       "gridPos": {
         "h": 8,
         "w": 6,
@@ -1730,13 +1793,13 @@
               }
             ]
           },
-          "decimals": 2
+          "noValue": "Nothing reported"
         },
         "overrides": [
           {
             "matcher": {
               "id": "byName",
-              "options": "p95"
+              "options": "slow"
             },
             "properties": [
               {
@@ -1773,7 +1836,7 @@
             "uid": "vm"
           },
           "expr": "max(histogram_quantile(0.5, sum by (eng, le)(label_replace(rate({__name__=~\"vllm:request_queue_time_seconds_bucket|sglang:queue_time_seconds_bucket\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__rate_interval]) keep_metric_names, \"eng\", \"$1\", \"__name__\", \"([a-z]+):.*\"))))",
-          "legendFormat": "p50",
+          "legendFormat": "typical",
           "instant": false,
           "range": true,
           "refId": "A"
@@ -1784,17 +1847,47 @@
             "uid": "vm"
           },
           "expr": "max(histogram_quantile(0.95, sum by (eng, le)(label_replace(rate({__name__=~\"vllm:request_queue_time_seconds_bucket|sglang:queue_time_seconds_bucket\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__rate_interval]) keep_metric_names, \"eng\", \"$1\", \"__name__\", \"([a-z]+):.*\"))))",
-          "legendFormat": "p95",
+          "legendFormat": "slow",
           "instant": false,
           "range": true,
           "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "vm"
+          },
+          "refId": "axis",
+          "expr": "label_set(1 if ($__range_s <= 86400),\"axis\",\"time:HH:mm\") or label_set(1 if ($__range_s > 86400 and $__range_s <= 259200),\"axis\",\"time:ddd HH:mm\") or label_set(1 if ($__range_s > 259200),\"axis\",\"time:D MMM\")",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "configFromData",
+          "options": {
+            "configRefId": "axis",
+            "applyTo": {
+              "id": "byType",
+              "options": "time"
+            },
+            "mappings": [
+              {
+                "fieldName": "axis",
+                "handlerKey": "unit"
+              }
+            ]
+          }
         }
       ]
     },
     {
       "id": 10,
       "type": "row",
-      "title": "Cache & Workload",
+      "title": "Cache and request size",
       "collapsed": false,
       "gridPos": {
         "h": 1,
@@ -1807,8 +1900,8 @@
     {
       "id": 11,
       "type": "timeseries",
-      "title": "KV Cache",
-      "description": "Share of the KV cache in use, peak per step (vLLM kv_cache_usage_perc / SGLang token_usage). Near 100% the engine starts preempting requests (see Preemptions in Engine Limits).",
+      "title": "Cache memory",
+      "description": "How full the engine's working memory was, the highest at each point. Near 100% it begins to push requests out.",
       "gridPos": {
         "h": 8,
         "w": 8,
@@ -1871,7 +1964,8 @@
           },
           "decimals": 0,
           "min": 0,
-          "max": 1
+          "max": 1,
+          "noValue": "Nothing reported"
         },
         "overrides": []
       },
@@ -1895,18 +1989,48 @@
             "uid": "vm"
           },
           "expr": "max(max_over_time({__name__=~\"vllm:kv_cache_usage_perc|sglang:token_usage\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__interval]) keep_metric_names)",
-          "legendFormat": "KV cache",
+          "legendFormat": "cache memory",
           "instant": false,
           "range": true,
           "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "vm"
+          },
+          "refId": "axis",
+          "expr": "label_set(1 if ($__range_s <= 86400),\"axis\",\"time:HH:mm\") or label_set(1 if ($__range_s > 86400 and $__range_s <= 259200),\"axis\",\"time:ddd HH:mm\") or label_set(1 if ($__range_s > 259200),\"axis\",\"time:D MMM\")",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "configFromData",
+          "options": {
+            "configRefId": "axis",
+            "applyTo": {
+              "id": "byType",
+              "options": "time"
+            },
+            "mappings": [
+              {
+                "fieldName": "axis",
+                "handlerKey": "unit"
+              }
+            ]
+          }
         }
       ]
     },
     {
       "id": 12,
       "type": "timeseries",
-      "title": "Prefix Cache Hits",
-      "description": "Share of prompt tokens served from the prefix cache in each step: vLLM prefix_cache_hits / queries, SGLang cached / prompt tokens, llama.cpp prompt_tokens_cached / (prompt + cached) -- llama.cpp's prompt counter excludes cache hits, so dividing by it alone read 330-3,250%. With long agentic prompts this is what keeps prefill cheap. Gaps mean no prompts in that step.",
+      "title": "Prompt reuse",
+      "description": "The share of prompt tokens that came from the cache instead of being read again. More is faster.",
       "gridPos": {
         "h": 8,
         "w": 8,
@@ -1969,7 +2093,8 @@
           },
           "decimals": 0,
           "min": 0,
-          "max": 1
+          "max": 1,
+          "noValue": "Nothing reported"
         },
         "overrides": []
       },
@@ -1993,19 +2118,49 @@
             "uid": "vm"
           },
           "expr": "sum(increase({__name__=~\"qwengine:prefix_cache_hits_total|vllm:prefix_cache_hits_total|sglang:cached_tokens_total|llamacpp:prompt_tokens_cached_total\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__interval]) keep_metric_names) / sum(increase({__name__=~\"qwengine:prefix_cache_queries_total|vllm:prefix_cache_queries_total|sglang:prompt_tokens_total|llamacpp:prompt_tokens_total|llamacpp:prompt_tokens_cached_total\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__interval]) keep_metric_names)",
-          "legendFormat": "prefix hits",
+          "legendFormat": "reused",
           "instant": false,
           "range": true,
           "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "vm"
+          },
+          "refId": "axis",
+          "expr": "label_set(1 if ($__range_s <= 86400),\"axis\",\"time:HH:mm\") or label_set(1 if ($__range_s > 86400 and $__range_s <= 259200),\"axis\",\"time:ddd HH:mm\") or label_set(1 if ($__range_s > 259200),\"axis\",\"time:D MMM\")",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
         }
       ],
-      "interval": "5m"
+      "interval": "5m",
+      "transformations": [
+        {
+          "id": "configFromData",
+          "options": {
+            "configRefId": "axis",
+            "applyTo": {
+              "id": "byType",
+              "options": "time"
+            },
+            "mappings": [
+              {
+                "fieldName": "axis",
+                "handlerKey": "unit"
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "id": 13,
       "type": "timeseries",
-      "title": "Request Shape",
-      "description": "Tokens per request: prompt (magenta) and generated (blue), p50 solid and p95 dashed, on a log axis -- prompts here are two orders of magnitude longer than completions. Per-engine histograms (vLLM / SGLang; llama.cpp has none).",
+      "title": "Request size",
+      "description": "Tokens per request, on a scale where each step is ten times the one below. Typical: half of the requests were smaller. Large: 95 of 100 were smaller.",
       "gridPos": {
         "h": 8,
         "w": 8,
@@ -2066,13 +2221,14 @@
               }
             ]
           },
-          "decimals": 0
+          "decimals": 0,
+          "noValue": "Nothing reported"
         },
         "overrides": [
           {
             "matcher": {
               "id": "byName",
-              "options": "prompt p50"
+              "options": "prompt, typical"
             },
             "properties": [
               {
@@ -2087,7 +2243,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "prompt p95"
+              "options": "prompt, large"
             },
             "properties": [
               {
@@ -2102,7 +2258,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "generated p50"
+              "options": "answer, typical"
             },
             "properties": [
               {
@@ -2117,7 +2273,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "generated p95"
+              "options": "answer, large"
             },
             "properties": [
               {
@@ -2132,7 +2288,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "prompt p95"
+              "options": "prompt, large"
             },
             "properties": [
               {
@@ -2150,7 +2306,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "generated p95"
+              "options": "answer, large"
             },
             "properties": [
               {
@@ -2187,7 +2343,7 @@
             "uid": "vm"
           },
           "expr": "max(histogram_quantile(0.5, sum by (eng, le)(label_replace(rate({__name__=~\"qwengine:request_prompt_tokens_bucket|vllm:request_prompt_tokens_bucket|sglang:prompt_tokens_histogram_bucket\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__rate_interval]) keep_metric_names, \"eng\", \"$1\", \"__name__\", \"([a-z]+):.*\"))))",
-          "legendFormat": "prompt p50",
+          "legendFormat": "prompt, typical",
           "instant": false,
           "range": true,
           "refId": "A"
@@ -2198,7 +2354,7 @@
             "uid": "vm"
           },
           "expr": "max(histogram_quantile(0.95, sum by (eng, le)(label_replace(rate({__name__=~\"qwengine:request_prompt_tokens_bucket|vllm:request_prompt_tokens_bucket|sglang:prompt_tokens_histogram_bucket\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__rate_interval]) keep_metric_names, \"eng\", \"$1\", \"__name__\", \"([a-z]+):.*\"))))",
-          "legendFormat": "prompt p95",
+          "legendFormat": "prompt, large",
           "instant": false,
           "range": true,
           "refId": "B"
@@ -2209,7 +2365,7 @@
             "uid": "vm"
           },
           "expr": "max(histogram_quantile(0.5, sum by (eng, le)(label_replace(rate({__name__=~\"qwengine:request_generation_tokens_bucket|vllm:request_generation_tokens_bucket|sglang:generation_tokens_histogram_bucket\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__rate_interval]) keep_metric_names, \"eng\", \"$1\", \"__name__\", \"([a-z]+):.*\"))))",
-          "legendFormat": "generated p50",
+          "legendFormat": "answer, typical",
           "instant": false,
           "range": true,
           "refId": "C"
@@ -2220,17 +2376,47 @@
             "uid": "vm"
           },
           "expr": "max(histogram_quantile(0.95, sum by (eng, le)(label_replace(rate({__name__=~\"qwengine:request_generation_tokens_bucket|vllm:request_generation_tokens_bucket|sglang:generation_tokens_histogram_bucket\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__rate_interval]) keep_metric_names, \"eng\", \"$1\", \"__name__\", \"([a-z]+):.*\"))))",
-          "legendFormat": "generated p95",
+          "legendFormat": "answer, large",
           "instant": false,
           "range": true,
           "refId": "D"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "vm"
+          },
+          "refId": "axis",
+          "expr": "label_set(1 if ($__range_s <= 86400),\"axis\",\"time:HH:mm\") or label_set(1 if ($__range_s > 86400 and $__range_s <= 259200),\"axis\",\"time:ddd HH:mm\") or label_set(1 if ($__range_s > 259200),\"axis\",\"time:D MMM\")",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "configFromData",
+          "options": {
+            "configRefId": "axis",
+            "applyTo": {
+              "id": "byType",
+              "options": "time"
+            },
+            "mappings": [
+              {
+                "fieldName": "axis",
+                "handlerKey": "unit"
+              }
+            ]
+          }
         }
       ]
     },
     {
       "id": 14,
       "type": "row",
-      "title": "Requests & Engine",
+      "title": "Requests and engine",
       "collapsed": false,
       "gridPos": {
         "h": 1,
@@ -2243,8 +2429,8 @@
     {
       "id": 15,
       "type": "timeseries",
-      "title": "Request Outcomes",
-      "description": "How requests ended, per step: completed normally, cut off at max tokens, aborted (client disconnect / cancel), or errored. vLLM reports finished_reason; SGLang's finished-request count includes aborts, so completed = finished - aborted. llama.cpp exports no request counters. Normal completions stay grey so problems stand out.",
+      "title": "How requests ended",
+      "description": "Requests per bar: completed, cut off at the length limit, stopped by the client, or failed. llama.cpp does not report it.",
       "gridPos": {
         "h": 10,
         "w": 12,
@@ -2260,7 +2446,7 @@
           "color": {
             "mode": "palette-classic"
           },
-          "unit": "none",
+          "unit": "locale",
           "custom": {
             "drawStyle": "bars",
             "lineInterpolation": "smooth",
@@ -2292,7 +2478,8 @@
               "legend": false,
               "tooltip": false,
               "viz": false
-            }
+            },
+            "axisWidth": 40
           },
           "mappings": [],
           "thresholds": {
@@ -2304,7 +2491,8 @@
               }
             ]
           },
-          "decimals": 0
+          "decimals": 0,
+          "noValue": "Nothing reported"
         },
         "overrides": [
           {
@@ -2334,13 +2522,13 @@
             "properties": [
               {
                 "id": "displayName",
-                "value": "hit max tokens"
+                "value": "cut off at the limit"
               },
               {
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "#fab219"
+                  "fixedColor": "#a87900"
                 }
               }
             ]
@@ -2359,7 +2547,7 @@
                 "id": "color",
                 "value": {
                   "mode": "fixed",
-                  "fixedColor": "#fab219"
+                  "fixedColor": "#a87900"
                 }
               }
             ]
@@ -2372,7 +2560,7 @@
             "properties": [
               {
                 "id": "displayName",
-                "value": "aborted"
+                "value": "stopped by the client"
               },
               {
                 "id": "color",
@@ -2391,7 +2579,7 @@
             "properties": [
               {
                 "id": "displayName",
-                "value": "error"
+                "value": "failed"
               },
               {
                 "id": "color",
@@ -2428,6 +2616,36 @@
                 "value": {
                   "mode": "fixed",
                   "fixedColor": "#ec835a"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "completed (Qwengine)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#898781"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "failed (Qwengine)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#d03b3b"
                 }
               }
             ]
@@ -2502,16 +2720,46 @@
           "instant": false,
           "range": true,
           "refId": "E"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "vm"
+          },
+          "refId": "axis",
+          "expr": "label_set(1 if ($__range_s <= 86400),\"axis\",\"time:HH:mm\") or label_set(1 if ($__range_s > 86400 and $__range_s <= 259200),\"axis\",\"time:ddd HH:mm\") or label_set(1 if ($__range_s > 259200),\"axis\",\"time:D MMM\")",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
         }
       ],
       "interval": "1h",
-      "maxDataPoints": 100
+      "maxDataPoints": 100,
+      "transformations": [
+        {
+          "id": "configFromData",
+          "options": {
+            "configRefId": "axis",
+            "applyTo": {
+              "id": "byType",
+              "options": "time"
+            },
+            "mappings": [
+              {
+                "fieldName": "axis",
+                "handlerKey": "unit"
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "id": 16,
       "type": "state-timeline",
-      "title": "Engine Residency",
-      "description": "Which engine and model the box was serving over the range, one row each (a gap = nothing serving / box off). Ignores the Model filter.",
+      "title": "What was running",
+      "description": "Which model was running, and when. The colour is the engine. The Model filter does not apply here.",
       "gridPos": {
         "h": 6,
         "w": 12,
@@ -2533,8 +2781,29 @@
               "type": "value",
               "options": {
                 "1": {
-                  "text": "serving",
+                  "text": "vLLM",
+                  "color": "#3987e5",
                   "index": 0
+                },
+                "2": {
+                  "text": "SGLang",
+                  "color": "#d55181",
+                  "index": 1
+                },
+                "3": {
+                  "text": "llama.cpp",
+                  "color": "#c98500",
+                  "index": 2
+                },
+                "4": {
+                  "text": "Qwengine",
+                  "color": "#379582",
+                  "index": 3
+                },
+                "5": {
+                  "text": "nothing",
+                  "color": "rgba(137, 135, 129, 0.35)",
+                  "index": 4
                 }
               }
             }
@@ -2560,53 +2829,7 @@
             }
           }
         },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byRegexp",
-              "options": "^vLLM.*"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#3987e5"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byRegexp",
-              "options": "^SGLang.*"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#d55181"
-                }
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byRegexp",
-              "options": "^llama\\.cpp.*"
-            },
-            "properties": [
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#c98500"
-                }
-              }
-            ]
-          }
-        ]
+        "overrides": []
       },
       "options": {
         "mergeValues": true,
@@ -2614,7 +2837,7 @@
         "alignValue": "left",
         "rowHeight": 0.8,
         "legend": {
-          "showLegend": false,
+          "showLegend": true,
           "displayMode": "list",
           "placement": "bottom"
         },
@@ -2630,8 +2853,8 @@
             "type": "prometheus",
             "uid": "vm"
           },
-          "expr": "label_set(max by (model_name)(max_over_time(vllm:num_requests_running{job=\"llm\",host=~\"$host\"}[$__interval])) * 0 + 1, \"engine\", \"vLLM\")",
-          "legendFormat": "vLLM · {{model_name}}",
+          "expr": "label_transform(max by (model_name)(max_over_time(vllm:num_requests_running{job=\"llm\",host=~\"$host\"}[$__interval])) * 0 + 1, \"model_name\", \"^.*/|-nvfp4$\", \"\")",
+          "legendFormat": "{{model_name}}",
           "instant": false,
           "range": true,
           "refId": "A"
@@ -2641,8 +2864,8 @@
             "type": "prometheus",
             "uid": "vm"
           },
-          "expr": "label_set(max by (model_name)(max_over_time(sglang:num_running_reqs{job=\"llm\",host=~\"$host\"}[$__interval])) * 0 + 1, \"engine\", \"SGLang\")",
-          "legendFormat": "SGLang · {{model_name}}",
+          "expr": "label_transform(max by (model_name)(max_over_time(sglang:num_running_reqs{job=\"llm\",host=~\"$host\"}[$__interval])) * 0 + 2, \"model_name\", \"^.*/|-nvfp4$\", \"\")",
+          "legendFormat": "{{model_name}}",
           "instant": false,
           "range": true,
           "refId": "B"
@@ -2652,7 +2875,7 @@
             "type": "prometheus",
             "uid": "vm"
           },
-          "expr": "label_set(max(max_over_time(llamacpp:requests_processing{job=\"llm\",host=~\"$host\"}[$__interval])) * 0 + 1, \"engine\", \"llama.cpp\")",
+          "expr": "max(max_over_time(llamacpp:requests_processing{job=\"llm\",host=~\"$host\"}[$__interval])) * 0 + 3",
           "legendFormat": "llama.cpp",
           "instant": false,
           "range": true,
@@ -2663,49 +2886,129 @@
             "type": "prometheus",
             "uid": "vm"
           },
-          "expr": "label_set(max by (model_name)(max_over_time(qwengine:num_requests_running{job=\"llm\",host=~\"$host\"}[$__interval])) * 0 + 1, \"engine\", \"Qwengine\")",
-          "legendFormat": "Qwengine · {{model_name}}",
+          "expr": "label_transform(max by (model_name)(max_over_time(qwengine:num_requests_running{job=\"llm\",host=~\"$host\"}[$__interval])) * 0 + 4, \"model_name\", \"^.*/|-nvfp4$\", \"\")",
+          "legendFormat": "{{model_name}}",
           "instant": false,
           "range": true,
           "refId": "D"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "vm"
+          },
+          "expr": "vector(5) unless on() max(max_over_time({__name__=~\"vllm:num_requests_running|sglang:num_running_reqs|llamacpp:requests_processing|qwengine:num_requests_running\",job=\"llm\",host=~\"$host\"}[$__interval]))",
+          "legendFormat": "Nothing",
+          "instant": false,
+          "range": true,
+          "refId": "E"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "vm"
+          },
+          "refId": "axis",
+          "expr": "label_set(1 if ($__range_s <= 86400),\"axis\",\"time:HH:mm\") or label_set(1 if ($__range_s > 86400 and $__range_s <= 259200),\"axis\",\"time:ddd HH:mm\") or label_set(1 if ($__range_s > 259200),\"axis\",\"time:D MMM\")",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
         }
       ],
-      "interval": "5m"
+      "interval": "5m",
+      "transformations": [
+        {
+          "id": "configFromData",
+          "options": {
+            "configRefId": "axis",
+            "applyTo": {
+              "id": "byType",
+              "options": "time"
+            },
+            "mappings": [
+              {
+                "fieldName": "axis",
+                "handlerKey": "unit"
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "id": 17,
       "type": "stat",
-      "title": "Engine Limits",
-      "description": "Capacity of the resident engine, evaluated now: KV-cache capacity in tokens (vLLM cache_config_info / SGLang max_total_num_tokens), full-context requests that fit at once (vLLM kv_cache_max_concurrency), context window (SGLang context_len / llama.cpp n_tokens_max), GPU memory share the engine claimed (vLLM gpu_memory_utilization), requests preempted over the dashboard range (vLLM), and speculative-decoding acceptance (SGLang spec_accept_rate / llama.cpp accepted / drafted over the last hour). Everything but Preemptions is the present, whatever the dashboard range. '–' = not exposed by the resident engine.",
-      "gridPos": {
-        "h": 4,
-        "w": 12,
-        "x": 12,
-        "y": 38
-      },
+      "title": "",
+      "description": "**Cache size:** how many tokens the engine's working memory holds.\n\n**Full requests:** how many requests of the longest size fit in it at once.\n\n**Max request:** the most tokens one request may have, prompt and answer together.",
       "datasource": {
         "type": "prometheus",
         "uid": "vm"
       },
+      "gridPos": {
+        "x": 12,
+        "y": 38,
+        "w": 12,
+        "h": 2
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "vm"
+          },
+          "refId": "A",
+          "expr": "((max(label_value(last_over_time(vllm:cache_config_info{job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[10m] @ now()), \"kv_cache_size_tokens\")) or max(last_over_time(sglang:max_total_num_tokens{job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[10m] @ now())))) or on() vector(-1)",
+          "legendFormat": "Cache size",
+          "instant": true,
+          "range": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "vm"
+          },
+          "refId": "B",
+          "expr": "(max(label_value(last_over_time(vllm:cache_config_info{job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[10m] @ now()), \"kv_cache_max_concurrency\"))) or on() vector(-1)",
+          "legendFormat": "Full requests",
+          "instant": true,
+          "range": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "vm"
+          },
+          "refId": "C",
+          "expr": "((max(last_over_time(sglang:context_len{job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[10m] @ now())) or max(last_over_time(llamacpp:n_tokens_max{job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[10m] @ now())))) or on() vector(-1)",
+          "legendFormat": "Max request",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "vertical",
+        "textMode": "value_and_name",
+        "wideLayout": false,
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "showPercentChange": false,
+        "text": {
+          "valueSize": 20,
+          "titleSize": 13
+        }
+      },
       "fieldConfig": {
         "defaults": {
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "text"
-          },
-          "unit": "short",
-          "mappings": [
-            {
-              "type": "value",
-              "options": {
-                "-1": {
-                  "text": "–",
-                  "color": "#898781",
-                  "index": 0
-                }
-              }
-            }
-          ],
+          "mappings": [],
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -2715,55 +3018,159 @@
               }
             ]
           },
-          "decimals": 0
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "noValue": "–"
         },
         "overrides": [
           {
             "matcher": {
-              "id": "byFrameRefID",
-              "options": "B"
+              "id": "byName",
+              "options": "Cache size"
             },
             "properties": [
+              {
+                "id": "unit",
+                "value": "count:"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "-1": {
+                        "text": "–",
+                        "color": "#898781",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Full requests"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "none"
+              },
               {
                 "id": "decimals",
                 "value": 1
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "-1": {
+                        "text": "–",
+                        "color": "#898781",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
               }
             ]
           },
           {
             "matcher": {
-              "id": "byFrameRefID",
-              "options": "D"
+              "id": "byName",
+              "options": "Max request"
             },
             "properties": [
               {
                 "id": "unit",
-                "value": "percentunit"
+                "value": "count:"
               },
               {
                 "id": "decimals",
                 "value": 0
-              }
-            ]
-          },
-          {
-            "matcher": {
-              "id": "byFrameRefID",
-              "options": "F"
-            },
-            "properties": [
-              {
-                "id": "unit",
-                "value": "percentunit"
               },
               {
-                "id": "decimals",
-                "value": 0
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "-1": {
+                        "text": "–",
+                        "color": "#898781",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
               }
             ]
           }
         ]
+      }
+    },
+    {
+      "id": 18,
+      "type": "stat",
+      "title": "",
+      "description": "**GPU memory:** the share of the card's memory the engine claimed.\n\n**Pushed out:** requests that lost their place in a full cache, over the picked period.\n\n**Guessed:** the share of tokens the engine guessed ahead and got right, over the last hour. It saves time.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "vm"
       },
+      "gridPos": {
+        "x": 12,
+        "y": 40,
+        "w": 12,
+        "h": 2
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "vm"
+          },
+          "refId": "A",
+          "expr": "(max(label_value(last_over_time(vllm:cache_config_info{job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[10m] @ now()), \"gpu_memory_utilization\"))) or on() vector(-1)",
+          "legendFormat": "GPU memory",
+          "instant": true,
+          "range": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "vm"
+          },
+          "refId": "B",
+          "expr": "sum(increase(vllm:num_preemptions_total{job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__range])) or on() vector(-1)",
+          "legendFormat": "Pushed out",
+          "instant": true,
+          "range": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "vm"
+          },
+          "refId": "C",
+          "expr": "(((sum(increase(qwengine:spec_accepted_tokens_total{job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[1h] @ now())) / sum(increase(qwengine:spec_drafted_tokens_total{job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[1h] @ now()))) or max(last_over_time(sglang:spec_accept_rate{job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[10m] @ now())) or (sum(increase(llamacpp:spec_decode_num_accepted_tokens_total{job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[1h] @ now())) / sum(increase(llamacpp:spec_decode_num_draft_tokens_total{job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[1h] @ now()))))) or on() vector(-1)",
+          "legendFormat": "Guessed",
+          "instant": true,
+          "range": false
+        }
+      ],
       "options": {
         "reduceOptions": {
           "calcs": [
@@ -2772,86 +3179,132 @@
           "fields": "",
           "values": false
         },
-        "orientation": "auto",
+        "orientation": "vertical",
         "textMode": "value_and_name",
-        "wideLayout": true,
-        "colorMode": "none",
+        "wideLayout": false,
+        "colorMode": "value",
         "graphMode": "none",
         "justifyMode": "auto",
         "showPercentChange": false,
         "text": {
           "valueSize": 20,
-          "titleSize": 11
+          "titleSize": 13
         }
       },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "vm"
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
           },
-          "expr": "((max(label_value(last_over_time(vllm:cache_config_info{job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[10m]), \"kv_cache_size_tokens\")) or max(last_over_time(sglang:max_total_num_tokens{job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[10m]))) @ now()) or on() vector(-1)",
-          "legendFormat": "KV capacity",
-          "instant": true,
-          "range": false,
-          "refId": "A"
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "noValue": "–"
         },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "vm"
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "GPU memory"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "-1": {
+                        "text": "–",
+                        "color": "#898781",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
           },
-          "expr": "(max(label_value(last_over_time(vllm:cache_config_info{job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[10m]), \"kv_cache_max_concurrency\")) @ now()) or on() vector(-1)",
-          "legendFormat": "Full-ctx slots",
-          "instant": true,
-          "range": false,
-          "refId": "B"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "vm"
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Pushed out"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "locale"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "-1": {
+                        "text": "–",
+                        "color": "#898781",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
           },
-          "expr": "((max(last_over_time(sglang:context_len{job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[10m])) or max(last_over_time(llamacpp:n_tokens_max{job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[10m]))) @ now()) or on() vector(-1)",
-          "legendFormat": "Context",
-          "instant": true,
-          "range": false,
-          "refId": "C"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "vm"
-          },
-          "expr": "(max(label_value(last_over_time(vllm:cache_config_info{job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[10m]), \"gpu_memory_utilization\")) @ now()) or on() vector(-1)",
-          "legendFormat": "GPU mem",
-          "instant": true,
-          "range": false,
-          "refId": "D"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "vm"
-          },
-          "expr": "sum(increase(vllm:num_preemptions_total{job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__range])) or on() vector(-1)",
-          "legendFormat": "Preemptions",
-          "instant": true,
-          "range": false,
-          "refId": "E"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "vm"
-          },
-          "expr": "(((sum(increase(qwengine:spec_accepted_tokens_total{job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[1h])) / sum(increase(qwengine:spec_drafted_tokens_total{job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[1h]))) or max(last_over_time(sglang:spec_accept_rate{job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[10m])) or (sum(increase(llamacpp:spec_decode_num_accepted_tokens_total{job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[1h])) / sum(increase(llamacpp:spec_decode_num_draft_tokens_total{job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[1h])))) @ now()) or on() vector(-1)",
-          "legendFormat": "Spec accept",
-          "instant": true,
-          "range": false,
-          "refId": "F"
-        }
-      ]
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Guessed"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "-1": {
+                        "text": "–",
+                        "color": "#898781",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
     }
   ]
 }

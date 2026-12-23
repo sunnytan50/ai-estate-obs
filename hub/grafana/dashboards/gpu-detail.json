@@ -2,12 +2,12 @@
   "id": null,
   "uid": "aiobs-gpu",
   "title": "GPU Detail",
-  "description": "One GPU in depth: live power, utilization, memory, thermals, clocks and what limits them, daily energy, state history, device identity and the health of the metrics path. nvidia_gpu_exporter in nvidia-smi mode (the NVML-only process/ECC/XID/MIG/PCIe-throughput metrics are not produced by this build). Header cards and status panels always show the present (a drag-zoom never changes them); charts follow the selected range.",
+  "description": "One graphics card in depth: power, heat, use, memory, clock speeds, what slowed it down, and whether its readings still arrive. The cards at the top always show the present; the charts follow the picked period.",
   "tags": [
     "aiobs",
     "nvidia"
   ],
-  "timezone": "browser",
+  "timezone": "Asia/Dubai",
   "editable": true,
   "graphTooltip": 1,
   "schemaVersion": 39,
@@ -19,11 +19,48 @@
   },
   "timepicker": {
     "refresh_intervals": [
-      "10s",
       "30s",
       "1m",
       "5m",
-      "15m"
+      "15m",
+      "1h"
+    ],
+    "quick_ranges": [
+      {
+        "display": "Today",
+        "from": "now/d",
+        "to": "now"
+      },
+      {
+        "display": "Yesterday",
+        "from": "now-1d/d",
+        "to": "now-1d/d"
+      },
+      {
+        "display": "Last 7 days",
+        "from": "now-6d/d",
+        "to": "now"
+      },
+      {
+        "display": "Last 30 days",
+        "from": "now-29d/d",
+        "to": "now"
+      },
+      {
+        "display": "This month",
+        "from": "now/M",
+        "to": "now"
+      },
+      {
+        "display": "Last month",
+        "from": "now-1M/M",
+        "to": "now-1M/M"
+      },
+      {
+        "display": "Last 90 days",
+        "from": "now-89d/d",
+        "to": "now"
+      }
     ]
   },
   "fiscalYearStartMonth": 0,
@@ -31,25 +68,61 @@
   "links": [
     {
       "asDropdown": false,
-      "icon": "dashboard",
+      "icon": "",
+      "includeVars": true,
+      "keepTime": false,
+      "tags": [],
+      "targetBlank": false,
+      "title": "Today",
+      "tooltip": "Today",
+      "type": "link",
+      "url": "/d/aiobs-gpu/gpu-detail?from=now%2Fd&to=now"
+    },
+    {
+      "asDropdown": false,
+      "icon": "",
+      "includeVars": true,
+      "keepTime": false,
+      "tags": [],
+      "targetBlank": false,
+      "title": "7 days",
+      "tooltip": "Last 7 days",
+      "type": "link",
+      "url": "/d/aiobs-gpu/gpu-detail?from=now-6d%2Fd&to=now"
+    },
+    {
+      "asDropdown": false,
+      "icon": "",
+      "includeVars": true,
+      "keepTime": false,
+      "tags": [],
+      "targetBlank": false,
+      "title": "30 days",
+      "tooltip": "Last 30 days",
+      "type": "link",
+      "url": "/d/aiobs-gpu/gpu-detail?from=now-29d%2Fd&to=now"
+    },
+    {
+      "asDropdown": false,
+      "icon": "",
       "includeVars": false,
-      "keepTime": true,
+      "keepTime": false,
       "tags": [],
       "targetBlank": false,
       "title": "AI Estate",
-      "tooltip": "Back to the estate overview",
+      "tooltip": "Back to the overview",
       "type": "link",
       "url": "/d/aiobs-estate/ai-estate"
     },
     {
       "asDropdown": false,
-      "icon": "external link",
+      "icon": "",
       "includeVars": false,
       "keepTime": true,
       "tags": [],
       "targetBlank": false,
-      "title": "Inference Detail",
-      "tooltip": "Open the inference detail dashboard",
+      "title": "Inference",
+      "tooltip": "The local AI server in detail",
       "type": "link",
       "url": "/d/aiobs-inference/inference-detail"
     }
@@ -60,7 +133,6 @@
         "type": "query",
         "name": "host",
         "label": "Box",
-        "description": "GPU box, by the host label vmagent stamps on every sample (listed if seen in the last 30 days).",
         "datasource": {
           "type": "prometheus",
           "uid": "vm"
@@ -81,13 +153,12 @@
         "type": "query",
         "name": "gpu",
         "label": "GPU",
-        "description": "GPU on the selected box: name, index and the first 8 characters of its UUID.",
         "datasource": {
           "type": "prometheus",
           "uid": "vm"
         },
-        "definition": "query_result(label_join(label_replace(label_join(last_over_time(nvidia_smi_gpu_info{job=\"gpu\",host=~\"$host\"}[30d]), \"ni\", \" #\", \"name\", \"index\"), \"us\", \"($1)\", \"uuid\", \"^(........).*\"), \"gpu_label\", \" \", \"ni\", \"us\"))",
-        "query": "query_result(label_join(label_replace(label_join(last_over_time(nvidia_smi_gpu_info{job=\"gpu\",host=~\"$host\"}[30d]), \"ni\", \" #\", \"name\", \"index\"), \"us\", \"($1)\", \"uuid\", \"^(........).*\"), \"gpu_label\", \" \", \"ni\", \"us\"))",
+        "definition": "query_result(label_join(label_replace(label_join(label_transform(last_over_time(nvidia_smi_gpu_info{job=\"gpu\",host=~\"$host\"}[30d]), \"name\", \"^NVIDIA (GeForce )?\", \"\"), \"ni\", \" #\", \"name\", \"index\"), \"us\", \"($1)\", \"uuid\", \"^(....).*\"), \"gpu_label\", \" \", \"ni\", \"us\"))",
+        "query": "query_result(label_join(label_replace(label_join(label_transform(last_over_time(nvidia_smi_gpu_info{job=\"gpu\",host=~\"$host\"}[30d]), \"name\", \"^NVIDIA (GeForce )?\", \"\"), \"ni\", \" #\", \"name\", \"index\"), \"us\", \"($1)\", \"uuid\", \"^(....).*\"), \"gpu_label\", \" \", \"ni\", \"us\"))",
         "regex": "/gpu_label=\"(?<text>[^\"]+)|uuid=\"(?<value>[^\"]+)/g",
         "refresh": 1,
         "sort": 1,
@@ -121,69 +192,16 @@
       "id": 101,
       "type": "stat",
       "title": "",
-      "description": "Board power draw, 1-minute averages over the last 3 hours; the value is the latest minute.",
+      "description": "**Power:** what the card draws, averaged over the last minute.\n\n**Energy today:** what it has used since midnight in Dubai. Hours without readings add nothing.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "vm"
+      },
       "gridPos": {
-        "h": 4,
-        "w": 3,
         "x": 0,
-        "y": 0
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "vm"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "#199e70"
-          },
-          "unit": "watt",
-          "mappings": [
-            {
-              "type": "value",
-              "options": {
-                "-1": {
-                  "text": "offline",
-                  "color": "#898781",
-                  "index": 0
-                }
-              }
-            }
-          ],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          },
-          "decimals": 0,
-          "min": 0
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "orientation": "auto",
-        "textMode": "value_and_name",
-        "wideLayout": false,
-        "colorMode": "none",
-        "graphMode": "area",
-        "justifyMode": "auto",
-        "showPercentChange": false,
-        "text": {
-          "valueSize": 26,
-          "titleSize": 13
-        }
+        "y": 0,
+        "w": 12,
+        "h": 2
       },
       "targets": [
         {
@@ -191,175 +209,24 @@
             "type": "prometheus",
             "uid": "vm"
           },
-          "expr": "((max(avg_over_time(nvidia_smi_power_draw_watts{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}[$__interval]))) or on() vector(-1)) and on() ((abs(vector(${__to:date:seconds} - ${__from:date:seconds}) - 10800) < 120) and on() (vector(${__to:date:seconds}) > now() - 300))",
-          "legendFormat": "Power",
-          "instant": false,
-          "range": true,
-          "refId": "A"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "vm"
-          },
-          "expr": "(((max(avg_over_time(nvidia_smi_power_draw_watts{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}[1m]))) @ now()) or on() vector(-1)) unless on() ((abs(vector(${__to:date:seconds} - ${__from:date:seconds}) - 10800) < 120) and on() (vector(${__to:date:seconds}) > now() - 300))",
+          "refId": "A",
+          "expr": "(max(avg_over_time(nvidia_smi_power_draw_watts{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}[1m] @ now()))) or on() vector(-1)",
           "legendFormat": "Power",
           "instant": true,
-          "range": false,
-          "refId": "B"
-        }
-      ],
-      "timeFrom": "3h",
-      "hideTimeOverride": true,
-      "interval": "1m",
-      "maxDataPoints": 180
-    },
-    {
-      "id": 102,
-      "type": "stat",
-      "title": "",
-      "description": "Share of time at least one kernel was running (nvidia-smi utilization.gpu) -- busy time, not how much of the chip the kernels used. 1-minute averages over the last 3 hours.",
-      "gridPos": {
-        "h": 4,
-        "w": 3,
-        "x": 3,
-        "y": 0
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "vm"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "#3987e5"
-          },
-          "unit": "percentunit",
-          "mappings": [
-            {
-              "type": "value",
-              "options": {
-                "-1": {
-                  "text": "offline",
-                  "color": "#898781",
-                  "index": 0
-                }
-              }
-            }
-          ],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          },
-          "decimals": 0,
-          "min": 0,
-          "max": 1
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "orientation": "auto",
-        "textMode": "value_and_name",
-        "wideLayout": false,
-        "colorMode": "none",
-        "graphMode": "area",
-        "justifyMode": "auto",
-        "showPercentChange": false,
-        "text": {
-          "valueSize": 26,
-          "titleSize": 13
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "vm"
-          },
-          "expr": "((max(avg_over_time(nvidia_smi_utilization_gpu_ratio{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}[$__interval]))) or on() vector(-1)) and on() ((abs(vector(${__to:date:seconds} - ${__from:date:seconds}) - 10800) < 120) and on() (vector(${__to:date:seconds}) > now() - 300))",
-          "legendFormat": "GPU busy",
-          "instant": false,
-          "range": true,
-          "refId": "A"
+          "range": false
         },
         {
           "datasource": {
             "type": "prometheus",
             "uid": "vm"
           },
-          "expr": "(((max(avg_over_time(nvidia_smi_utilization_gpu_ratio{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}[1m]))) @ now()) or on() vector(-1)) unless on() ((abs(vector(${__to:date:seconds} - ${__from:date:seconds}) - 10800) < 120) and on() (vector(${__to:date:seconds}) > now() - 300))",
-          "legendFormat": "GPU busy",
+          "refId": "B",
+          "expr": "(sum(integrate(nvidia_smi_power_draw_watts{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}[1d] offset -1d @ (floor((now() + 14400) / 86400) * 86400 - 14400))) / 3600) or on() vector(-1)",
+          "legendFormat": "Energy today",
           "instant": true,
-          "range": false,
-          "refId": "B"
+          "range": false
         }
       ],
-      "timeFrom": "3h",
-      "hideTimeOverride": true,
-      "interval": "1m",
-      "maxDataPoints": 180
-    },
-    {
-      "id": 103,
-      "type": "stat",
-      "title": "",
-      "description": "Framebuffer memory in use, including whatever the inference engine reserved up front.",
-      "gridPos": {
-        "h": 4,
-        "w": 3,
-        "x": 6,
-        "y": 0
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "vm"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "#d55181"
-          },
-          "unit": "bytes",
-          "mappings": [
-            {
-              "type": "value",
-              "options": {
-                "-1": {
-                  "text": "offline",
-                  "color": "#898781",
-                  "index": 0
-                }
-              }
-            }
-          ],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          },
-          "decimals": 1,
-          "min": 0
-        },
-        "overrides": []
-      },
       "options": {
         "reduceOptions": {
           "calcs": [
@@ -368,369 +235,20 @@
           "fields": "",
           "values": false
         },
-        "orientation": "auto",
-        "textMode": "value_and_name",
-        "wideLayout": false,
-        "colorMode": "none",
-        "graphMode": "area",
-        "justifyMode": "auto",
-        "showPercentChange": false,
-        "text": {
-          "valueSize": 26,
-          "titleSize": 13
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "vm"
-          },
-          "expr": "((max(avg_over_time(nvidia_smi_memory_used_bytes{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}[$__interval]))) or on() vector(-1)) and on() ((abs(vector(${__to:date:seconds} - ${__from:date:seconds}) - 10800) < 120) and on() (vector(${__to:date:seconds}) > now() - 300))",
-          "legendFormat": "VRAM in use",
-          "instant": false,
-          "range": true,
-          "refId": "A"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "vm"
-          },
-          "expr": "(((max(avg_over_time(nvidia_smi_memory_used_bytes{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}[1m]))) @ now()) or on() vector(-1)) unless on() ((abs(vector(${__to:date:seconds} - ${__from:date:seconds}) - 10800) < 120) and on() (vector(${__to:date:seconds}) > now() - 300))",
-          "legendFormat": "VRAM in use",
-          "instant": true,
-          "range": false,
-          "refId": "B"
-        }
-      ],
-      "timeFrom": "3h",
-      "hideTimeOverride": true,
-      "interval": "1m",
-      "maxDataPoints": 180
-    },
-    {
-      "id": 104,
-      "type": "stat",
-      "title": "",
-      "description": "GPU die temperature, hottest sample per minute over the last 3 hours (fixed 0-100 C scale).",
-      "gridPos": {
-        "h": 4,
-        "w": 3,
-        "x": 9,
-        "y": 0
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "vm"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "#d95926"
-          },
-          "unit": "celsius",
-          "mappings": [
-            {
-              "type": "value",
-              "options": {
-                "-1": {
-                  "text": "offline",
-                  "color": "#898781",
-                  "index": 0
-                }
-              }
-            }
-          ],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          },
-          "decimals": 0,
-          "min": 0,
-          "max": 100
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "orientation": "auto",
-        "textMode": "value_and_name",
-        "wideLayout": false,
-        "colorMode": "none",
-        "graphMode": "area",
-        "justifyMode": "auto",
-        "showPercentChange": false,
-        "text": {
-          "valueSize": 26,
-          "titleSize": 13
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "vm"
-          },
-          "expr": "((max(max_over_time(nvidia_smi_temperature_gpu{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}[$__interval]))) or on() vector(-1)) and on() ((abs(vector(${__to:date:seconds} - ${__from:date:seconds}) - 10800) < 120) and on() (vector(${__to:date:seconds}) > now() - 300))",
-          "legendFormat": "Temperature",
-          "instant": false,
-          "range": true,
-          "refId": "A"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "vm"
-          },
-          "expr": "(((max(max_over_time(nvidia_smi_temperature_gpu{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}[1m]))) @ now()) or on() vector(-1)) unless on() ((abs(vector(${__to:date:seconds} - ${__from:date:seconds}) - 10800) < 120) and on() (vector(${__to:date:seconds}) > now() - 300))",
-          "legendFormat": "Temperature",
-          "instant": true,
-          "range": false,
-          "refId": "B"
-        }
-      ],
-      "timeFrom": "3h",
-      "hideTimeOverride": true,
-      "interval": "1m",
-      "maxDataPoints": 180
-    },
-    {
-      "id": 105,
-      "type": "stat",
-      "title": "",
-      "description": "Degrees Celsius left before the driver's thermal slowdown point (temperature.gpu.tlimit), tightest sample per minute. Amber under 10, red under 5.",
-      "gridPos": {
-        "h": 4,
-        "w": 3,
-        "x": 12,
-        "y": 0
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "vm"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
-          "unit": "celsius",
-          "mappings": [
-            {
-              "type": "value",
-              "options": {
-                "-1": {
-                  "text": "offline",
-                  "color": "#898781",
-                  "index": 0
-                }
-              }
-            }
-          ],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "#d03b3b",
-                "value": null
-              },
-              {
-                "color": "#fab219",
-                "value": 5
-              },
-              {
-                "color": "text",
-                "value": 10
-              }
-            ]
-          },
-          "decimals": 0,
-          "min": 0,
-          "max": 100
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "orientation": "auto",
+        "orientation": "vertical",
         "textMode": "value_and_name",
         "wideLayout": false,
         "colorMode": "value",
-        "graphMode": "area",
+        "graphMode": "none",
         "justifyMode": "auto",
         "showPercentChange": false,
         "text": {
-          "valueSize": 26,
+          "valueSize": 20,
           "titleSize": 13
         }
       },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "vm"
-          },
-          "expr": "((min(min_over_time(nvidia_smi_temperature_gpu_tlimit{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}[$__interval]))) or on() vector(-1)) and on() ((abs(vector(${__to:date:seconds} - ${__from:date:seconds}) - 10800) < 120) and on() (vector(${__to:date:seconds}) > now() - 300))",
-          "legendFormat": "Headroom",
-          "instant": false,
-          "range": true,
-          "refId": "A"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "vm"
-          },
-          "expr": "(((min(min_over_time(nvidia_smi_temperature_gpu_tlimit{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}[1m]))) @ now()) or on() vector(-1)) unless on() ((abs(vector(${__to:date:seconds} - ${__from:date:seconds}) - 10800) < 120) and on() (vector(${__to:date:seconds}) > now() - 300))",
-          "legendFormat": "Headroom",
-          "instant": true,
-          "range": false,
-          "refId": "B"
-        }
-      ],
-      "timeFrom": "3h",
-      "hideTimeOverride": true,
-      "interval": "1m",
-      "maxDataPoints": 180
-    },
-    {
-      "id": 106,
-      "type": "stat",
-      "title": "",
-      "description": "Graphics (shader) clock, 1-minute averages; the SM clock tracks it exactly on this card.",
-      "gridPos": {
-        "h": 4,
-        "w": 3,
-        "x": 15,
-        "y": 0
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "vm"
-      },
       "fieldConfig": {
         "defaults": {
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "#9085e9"
-          },
-          "unit": "hertz",
-          "mappings": [
-            {
-              "type": "value",
-              "options": {
-                "-1": {
-                  "text": "offline",
-                  "color": "#898781",
-                  "index": 0
-                }
-              }
-            }
-          ],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "green",
-                "value": null
-              }
-            ]
-          },
-          "decimals": 0,
-          "min": 0
-        },
-        "overrides": []
-      },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "orientation": "auto",
-        "textMode": "value_and_name",
-        "wideLayout": false,
-        "colorMode": "none",
-        "graphMode": "area",
-        "justifyMode": "auto",
-        "showPercentChange": false,
-        "text": {
-          "valueSize": 26,
-          "titleSize": 13
-        }
-      },
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "vm"
-          },
-          "expr": "((max(avg_over_time(nvidia_smi_clocks_current_graphics_clock_hz{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}[$__interval]))) or on() vector(-1)) and on() ((abs(vector(${__to:date:seconds} - ${__from:date:seconds}) - 10800) < 120) and on() (vector(${__to:date:seconds}) > now() - 300))",
-          "legendFormat": "Graphics clock",
-          "instant": false,
-          "range": true,
-          "refId": "A"
-        },
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "vm"
-          },
-          "expr": "(((max(avg_over_time(nvidia_smi_clocks_current_graphics_clock_hz{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}[1m]))) @ now()) or on() vector(-1)) unless on() ((abs(vector(${__to:date:seconds} - ${__from:date:seconds}) - 10800) < 120) and on() (vector(${__to:date:seconds}) > now() - 300))",
-          "legendFormat": "Graphics clock",
-          "instant": true,
-          "range": false,
-          "refId": "B"
-        }
-      ],
-      "timeFrom": "3h",
-      "hideTimeOverride": true,
-      "interval": "1m",
-      "maxDataPoints": 180
-    },
-    {
-      "id": 107,
-      "type": "stat",
-      "title": "",
-      "description": "Energy since local midnight: a running sum of 5-minute integrate() windows over the raw power samples, each looking one step ahead so the day starts at midnight and the last step reaches now. Short windows matter: a whole-day integrate() range query carries the last reading through an outage (read 27% high for 10 Sep). integrate() wraps the raw selector -- integrate(max(m)[..]) is an implicit subquery that resamples.",
-      "gridPos": {
-        "h": 4,
-        "w": 3,
-        "x": 18,
-        "y": 0
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "vm"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "#199e70"
-          },
-          "unit": "suffix: kWh",
           "mappings": [],
           "thresholds": {
             "mode": "absolute",
@@ -741,29 +259,88 @@
               }
             ]
           },
-          "decimals": 2
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "noValue": "–"
         },
-        "overrides": []
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Power"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "suffix:W"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "-1": {
+                        "text": "–",
+                        "color": "#898781",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Energy today"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "watth"
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "-1": {
+                        "text": "–",
+                        "color": "#898781",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 102,
+      "type": "stat",
+      "title": "",
+      "description": "**GPU busy:** the share of the last minute in which the card was computing, however hard.\n\n**GPU clock:** the speed of its main processor over the last minute.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "vm"
       },
-      "options": {
-        "reduceOptions": {
-          "calcs": [
-            "lastNotNull"
-          ],
-          "fields": "",
-          "values": false
-        },
-        "orientation": "auto",
-        "textMode": "value_and_name",
-        "wideLayout": false,
-        "colorMode": "none",
-        "graphMode": "area",
-        "justifyMode": "auto",
-        "showPercentChange": false,
-        "text": {
-          "valueSize": 26,
-          "titleSize": 13
-        }
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 2
       },
       "targets": [
         {
@@ -771,117 +348,24 @@
             "type": "prometheus",
             "uid": "vm"
           },
-          "expr": "(running_sum(sum(integrate(nvidia_smi_power_draw_watts{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}[$__interval] offset -$__interval))) / 3.6e6) and on() ((abs(vector(${__from:date:seconds}) - (floor((now() + (round(((${__to:date:H} * 3600 + ${__to:date:m} * 60 + ${__to:date:s} - (${__to:date:seconds} % 86400) + 129600) % 86400 - 43200) / 900) * 900)) / 86400) * 86400 - (round(((${__to:date:H} * 3600 + ${__to:date:m} * 60 + ${__to:date:s} - (${__to:date:seconds} % 86400) + 129600) % 86400 - 43200) / 900) * 900))) < 7200) and on() (vector(${__to:date:seconds}) > now() - 300))",
-          "legendFormat": "Energy today",
-          "instant": false,
-          "range": true,
-          "refId": "A"
+          "refId": "A",
+          "expr": "(max(avg_over_time(nvidia_smi_utilization_gpu_ratio{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}[1m] @ now()))) or on() vector(-1)",
+          "legendFormat": "GPU busy",
+          "instant": true,
+          "range": false
         },
         {
           "datasource": {
             "type": "prometheus",
             "uid": "vm"
           },
-          "expr": "(sum(integrate(nvidia_smi_power_draw_watts{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}[1d] offset -1d @ (floor((now() + (round(((${__to:date:H} * 3600 + ${__to:date:m} * 60 + ${__to:date:s} - (${__to:date:seconds} % 86400) + 129600) % 86400 - 43200) / 900) * 900)) / 86400) * 86400 - (round(((${__to:date:H} * 3600 + ${__to:date:m} * 60 + ${__to:date:s} - (${__to:date:seconds} % 86400) + 129600) % 86400 - 43200) / 900) * 900)))) / 3.6e6) unless on() ((abs(vector(${__from:date:seconds}) - (floor((now() + (round(((${__to:date:H} * 3600 + ${__to:date:m} * 60 + ${__to:date:s} - (${__to:date:seconds} % 86400) + 129600) % 86400 - 43200) / 900) * 900)) / 86400) * 86400 - (round(((${__to:date:H} * 3600 + ${__to:date:m} * 60 + ${__to:date:s} - (${__to:date:seconds} % 86400) + 129600) % 86400 - 43200) / 900) * 900))) < 7200) and on() (vector(${__to:date:seconds}) > now() - 300))",
-          "legendFormat": "Energy today",
+          "refId": "B",
+          "expr": "(max(avg_over_time(nvidia_smi_clocks_current_graphics_clock_hz{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}[1m] @ now()))) or on() vector(-1)",
+          "legendFormat": "GPU clock",
           "instant": true,
-          "range": false,
-          "refId": "B"
+          "range": false
         }
       ],
-      "timeFrom": "now/d",
-      "hideTimeOverride": true,
-      "interval": "5m"
-    },
-    {
-      "id": 108,
-      "type": "stat",
-      "title": "",
-      "description": "What is limiting the clocks right now (any flag in the last 2 minutes), most specific cause first: power brake, HW thermal, SW thermal, the umbrella HW-slowdown flag (NVIDIA: it also fires on P-state changes), SW power cap (the card at its power limit -- normal under full load), or a driver recovery action. Offline = no samples.",
-      "gridPos": {
-        "h": 4,
-        "w": 3,
-        "x": 21,
-        "y": 0
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "vm"
-      },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "thresholds"
-          },
-          "unit": "none",
-          "mappings": [
-            {
-              "type": "value",
-              "options": {
-                "0": {
-                  "text": "✓ None",
-                  "color": "#0ca30c",
-                  "index": 0
-                },
-                "1": {
-                  "text": "Power cap",
-                  "color": "#fab219",
-                  "index": 1
-                },
-                "2": {
-                  "text": "HW slowdown",
-                  "color": "#fab219",
-                  "index": 2
-                },
-                "3": {
-                  "text": "Thermal (SW)",
-                  "color": "#fab219",
-                  "index": 3
-                },
-                "4": {
-                  "text": "Thermal (HW)",
-                  "color": "#d03b3b",
-                  "index": 4
-                },
-                "5": {
-                  "text": "Power brake",
-                  "color": "#d03b3b",
-                  "index": 5
-                },
-                "6": {
-                  "text": "Recovery needed",
-                  "color": "#d03b3b",
-                  "index": 6
-                },
-                "7": {
-                  "text": "Offline",
-                  "color": "#898781",
-                  "index": 7
-                }
-              }
-            }
-          ],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "#0ca30c",
-                "value": null
-              },
-              {
-                "color": "#fab219",
-                "value": 1
-              },
-              {
-                "color": "#d03b3b",
-                "value": 4
-              }
-            ]
-          },
-          "decimals": 0
-        },
-        "overrides": []
-      },
       "options": {
         "reduceOptions": {
           "calcs": [
@@ -890,7 +374,7 @@
           "fields": "",
           "values": false
         },
-        "orientation": "auto",
+        "orientation": "vertical",
         "textMode": "value_and_name",
         "wideLayout": false,
         "colorMode": "value",
@@ -898,9 +382,104 @@
         "justifyMode": "auto",
         "showPercentChange": false,
         "text": {
-          "valueSize": 22,
+          "valueSize": 20,
           "titleSize": 13
         }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "noValue": "–"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "GPU busy"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "-1": {
+                        "text": "–",
+                        "color": "#898781",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "GPU clock"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "hertz"
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "-1": {
+                        "text": "–",
+                        "color": "#898781",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 103,
+      "type": "stat",
+      "title": "",
+      "description": "**Temperature:** the hottest reading of the last minute. Amber from 80 °C, red from 85 °C.\n\n**Slows at:** the temperature at which the card slows itself down to stay safe.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "vm"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 2,
+        "w": 12,
+        "h": 2
       },
       "targets": [
         {
@@ -908,18 +487,328 @@
             "type": "prometheus",
             "uid": "vm"
           },
-          "expr": "(max(label_set(max(max_over_time(nvidia_smi_clocks_event_reasons_sw_power_cap{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}[2m])) * 1, \"r\", \"1\") or label_set(max(max_over_time(nvidia_smi_clocks_event_reasons_hw_slowdown{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}[2m])) * 2, \"r\", \"2\") or label_set(max(max_over_time(nvidia_smi_clocks_event_reasons_sw_thermal_slowdown{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}[2m])) * 3, \"r\", \"3\") or label_set(max(max_over_time(nvidia_smi_clocks_event_reasons_hw_thermal_slowdown{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}[2m])) * 4, \"r\", \"4\") or label_set(max(max_over_time(nvidia_smi_clocks_event_reasons_hw_power_brake_slowdown{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}[2m])) * 5, \"r\", \"5\") or label_set((max(max_over_time(nvidia_smi_gpu_recovery_action{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}[2m])) > bool 0) * 6, \"r\", \"6\")) @ now()) or on() vector(7)",
-          "legendFormat": "Clock limiter",
+          "refId": "A",
+          "expr": "(max(max_over_time(nvidia_smi_temperature_gpu{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}[1m] @ now()))) or on() vector(-1)",
+          "legendFormat": "Temperature",
           "instant": true,
-          "range": false,
-          "refId": "A"
+          "range": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "vm"
+          },
+          "refId": "B",
+          "expr": "(max(avg_over_time(nvidia_smi_temperature_gpu{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}[1h] @ now()) + avg_over_time(nvidia_smi_temperature_gpu_tlimit{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}[1h] @ now()))) or on() vector(-1)",
+          "legendFormat": "Slows at",
+          "instant": true,
+          "range": false
         }
-      ]
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "vertical",
+        "textMode": "value_and_name",
+        "wideLayout": false,
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "showPercentChange": false,
+        "text": {
+          "valueSize": 20,
+          "titleSize": 13
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "noValue": "–"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Temperature"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "celsius"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "thresholds"
+                }
+              },
+              {
+                "id": "thresholds",
+                "value": {
+                  "mode": "absolute",
+                  "steps": [
+                    {
+                      "color": "text",
+                      "value": null
+                    },
+                    {
+                      "color": "#a87900",
+                      "value": 80
+                    },
+                    {
+                      "color": "#d03b3b",
+                      "value": 85
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "-1": {
+                        "text": "–",
+                        "color": "#898781",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Slows at"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "celsius"
+              },
+              {
+                "id": "decimals",
+                "value": 0
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "-1": {
+                        "text": "–",
+                        "color": "#898781",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": 104,
+      "type": "stat",
+      "title": "",
+      "description": "**Memory in use:** how much of the card's memory is taken, including what the AI server reserves when it starts.\n\n**Slowed by:** what holds the clock speed back now. The power limit is normal under full load.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "vm"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 2,
+        "w": 12,
+        "h": 2
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "vm"
+          },
+          "refId": "A",
+          "expr": "(max(avg_over_time(nvidia_smi_memory_used_bytes{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}[1m] @ now()))) or on() vector(-1)",
+          "legendFormat": "Memory in use",
+          "instant": true,
+          "range": false
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "vm"
+          },
+          "refId": "B",
+          "expr": "(max(label_set(max(max_over_time(nvidia_smi_clocks_event_reasons_sw_power_cap{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}[2m] @ now())) * 1, \"r\", \"1\") or label_set(max(max_over_time(nvidia_smi_clocks_event_reasons_hw_slowdown{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}[2m] @ now())) * 2, \"r\", \"2\") or label_set(max(max_over_time(nvidia_smi_clocks_event_reasons_sw_thermal_slowdown{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}[2m] @ now())) * 3, \"r\", \"3\") or label_set(max(max_over_time(nvidia_smi_clocks_event_reasons_hw_thermal_slowdown{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}[2m] @ now())) * 4, \"r\", \"4\") or label_set(max(max_over_time(nvidia_smi_clocks_event_reasons_hw_power_brake_slowdown{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}[2m] @ now())) * 5, \"r\", \"5\") or label_set((max(max_over_time(nvidia_smi_gpu_recovery_action{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}[2m] @ now())) > bool 0) * 6, \"r\", \"6\"))) or on() vector(7)",
+          "legendFormat": "Slowed by",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "orientation": "vertical",
+        "textMode": "value_and_name",
+        "wideLayout": false,
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "auto",
+        "showPercentChange": false,
+        "text": {
+          "valueSize": 20,
+          "titleSize": 13
+        }
+      },
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "text"
+          },
+          "noValue": "–"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Memory in use"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "bytes"
+              },
+              {
+                "id": "decimals",
+                "value": 1
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "-1": {
+                        "text": "–",
+                        "color": "#898781",
+                        "index": 0
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Slowed by"
+            },
+            "properties": [
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "0": {
+                        "text": "✓ Nothing",
+                        "color": "#0ca30c",
+                        "index": 0
+                      },
+                      "1": {
+                        "text": "Power limit",
+                        "color": "text",
+                        "index": 1
+                      },
+                      "2": {
+                        "text": "Hardware",
+                        "color": "#a87900",
+                        "index": 2
+                      },
+                      "3": {
+                        "text": "Heat",
+                        "color": "#a87900",
+                        "index": 3
+                      },
+                      "4": {
+                        "text": "Heat",
+                        "color": "#d03b3b",
+                        "index": 4
+                      },
+                      "5": {
+                        "text": "Power supply",
+                        "color": "#d03b3b",
+                        "index": 5
+                      },
+                      "6": {
+                        "text": "Needs reset",
+                        "color": "#d03b3b",
+                        "index": 6
+                      },
+                      "7": {
+                        "text": "Offline",
+                        "color": "#898781",
+                        "index": 7
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": 1,
       "type": "row",
-      "title": "Power & Thermals",
+      "title": "Power and heat",
       "collapsed": false,
       "gridPos": {
         "h": 1,
@@ -933,7 +822,7 @@
       "id": 2,
       "type": "timeseries",
       "title": "Power",
-      "description": "Board power per step: average (filled) and peak (dotted), against the enforced power limit (dashed). The axis keeps the whole budget in view so idle reads as idle; the peak line keeps short full-load bursts visible at long ranges.",
+      "description": "What the card draws, average and peak, against its limit.",
       "gridPos": {
         "h": 8,
         "w": 8,
@@ -994,7 +883,8 @@
               }
             ]
           },
-          "decimals": 0
+          "decimals": 0,
+          "noValue": "No readings in this period"
         },
         "overrides": [
           {
@@ -1104,6 +994,36 @@
           "instant": false,
           "range": true,
           "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "vm"
+          },
+          "refId": "axis",
+          "expr": "label_set(1 if ($__range_s <= 86400),\"axis\",\"time:HH:mm\") or label_set(1 if ($__range_s > 86400 and $__range_s <= 259200),\"axis\",\"time:ddd HH:mm\") or label_set(1 if ($__range_s > 259200),\"axis\",\"time:D MMM\")",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "configFromData",
+          "options": {
+            "configRefId": "axis",
+            "applyTo": {
+              "id": "byType",
+              "options": "time"
+            },
+            "mappings": [
+              {
+                "fieldName": "axis",
+                "handlerKey": "unit"
+              }
+            ]
+          }
         }
       ]
     },
@@ -1111,7 +1031,7 @@
       "id": 3,
       "type": "timeseries",
       "title": "Temperature",
-      "description": "Die temperature (hottest sample per step) against the driver's thermal slowdown point (dashed: temperature + temperature.gpu.tlimit headroom, hour-averaged because the two gauges are sampled a moment apart and jitter by 1 C).",
+      "description": "The hottest reading at each point, against the temperature at which the card slows itself down.",
       "gridPos": {
         "h": 5,
         "w": 8,
@@ -1172,13 +1092,14 @@
               }
             ]
           },
-          "decimals": 0
+          "decimals": 0,
+          "noValue": "No readings in this period"
         },
         "overrides": [
           {
             "matcher": {
               "id": "byName",
-              "options": "slowdown at"
+              "options": "slows at"
             },
             "properties": [
               {
@@ -1241,10 +1162,40 @@
             "uid": "vm"
           },
           "expr": "max(avg_over_time(nvidia_smi_temperature_gpu{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}[1h]) + avg_over_time(nvidia_smi_temperature_gpu_tlimit{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}[1h]))",
-          "legendFormat": "slowdown at",
+          "legendFormat": "slows at",
           "instant": false,
           "range": true,
           "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "vm"
+          },
+          "refId": "axis",
+          "expr": "label_set(1 if ($__range_s <= 86400),\"axis\",\"time:HH:mm\") or label_set(1 if ($__range_s > 86400 and $__range_s <= 259200),\"axis\",\"time:ddd HH:mm\") or label_set(1 if ($__range_s > 259200),\"axis\",\"time:D MMM\")",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "configFromData",
+          "options": {
+            "configRefId": "axis",
+            "applyTo": {
+              "id": "byType",
+              "options": "time"
+            },
+            "mappings": [
+              {
+                "fieldName": "axis",
+                "handlerKey": "unit"
+              }
+            ]
+          }
         }
       ]
     },
@@ -1252,7 +1203,7 @@
       "id": 17,
       "type": "timeseries",
       "title": "Fan",
-      "description": "Fan duty per step. 0% at idle is the card's zero-RPM mode, not a fault. Its own chart rather than a second axis on Temperature (two y-scales on one plot invent a correlation).",
+      "description": "Fan speed. 0% is normal while the card is idle: it stops its fans when it is cool.",
       "gridPos": {
         "h": 3,
         "w": 8,
@@ -1315,7 +1266,8 @@
           },
           "decimals": 0,
           "min": 0,
-          "max": 1
+          "max": 1,
+          "noValue": "No readings in this period"
         },
         "overrides": []
       },
@@ -1343,14 +1295,44 @@
           "instant": false,
           "range": true,
           "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "vm"
+          },
+          "refId": "axis",
+          "expr": "label_set(1 if ($__range_s <= 86400),\"axis\",\"time:HH:mm\") or label_set(1 if ($__range_s > 86400 and $__range_s <= 259200),\"axis\",\"time:ddd HH:mm\") or label_set(1 if ($__range_s > 259200),\"axis\",\"time:D MMM\")",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "configFromData",
+          "options": {
+            "configRefId": "axis",
+            "applyTo": {
+              "id": "byType",
+              "options": "time"
+            },
+            "mappings": [
+              {
+                "fieldName": "axis",
+                "handlerKey": "unit"
+              }
+            ]
+          }
         }
       ]
     },
     {
       "id": 4,
       "type": "timeseries",
-      "title": "Daily Energy (30d)",
-      "description": "kWh per local day, today last (so far): the sum of 5-minute integrate() windows over the raw power samples, looking FORWARD one day from each local-midnight step (offset -1d; the backward form draws each day on the next day's midnight). Short windows stop a trailing outage from being filled with the last reading -- a whole-day integrate() range query held 1 W from 16:01 to midnight on 10 Sep (0.0366 vs 0.0287 kWh measured).",
+      "title": "Energy, last 30 days",
+      "description": "Electricity used per day, midnight to midnight in Dubai. This chart always shows the last 30 days; its last bar is today so far. Hours without readings add nothing.",
       "gridPos": {
         "h": 8,
         "w": 8,
@@ -1367,7 +1349,7 @@
             "mode": "fixed",
             "fixedColor": "#199e70"
           },
-          "unit": "suffix: kWh",
+          "unit": "suffix:kWh",
           "custom": {
             "drawStyle": "bars",
             "lineInterpolation": "smooth",
@@ -1411,7 +1393,7 @@
               }
             ]
           },
-          "decimals": 2
+          "noValue": "No readings in this period"
         },
         "overrides": []
       },
@@ -1439,16 +1421,46 @@
           "instant": false,
           "range": true,
           "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "vm"
+          },
+          "refId": "axis",
+          "expr": "label_set(1 if (1),\"axis\",\"time:D MMM\")",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
         }
       ],
       "timeFrom": "30d",
       "hideTimeOverride": true,
-      "interval": "1d"
+      "interval": "1d",
+      "transformations": [
+        {
+          "id": "configFromData",
+          "options": {
+            "configRefId": "axis",
+            "applyTo": {
+              "id": "byType",
+              "options": "time"
+            },
+            "mappings": [
+              {
+                "fieldName": "axis",
+                "handlerKey": "unit"
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "id": 5,
       "type": "row",
-      "title": "Utilization, Memory & Clocks",
+      "title": "Use, memory and clock speeds",
       "collapsed": false,
       "gridPos": {
         "h": 1,
@@ -1461,8 +1473,8 @@
     {
       "id": 6,
       "type": "timeseries",
-      "title": "Utilization",
-      "description": "GPU busy = share of time a kernel was running (utilization.gpu). Memory bandwidth = memory-controller busy time scaled by the memory clock against its maximum (utilization.memory x clock / max clock). The raw utilization.memory counts busy time at the CURRENT clock, so display scan-out on a downclocked idle card read 51% at 405 MHz and 2% at 13.8 GHz -- the scaled line is what fraction of peak bandwidth was actually used. Per-step averages; the product is sampled every 2 minutes (panel min step 2m) so a 30-day view stays under VictoriaMetrics' 100k-points-per-subquery limit (good to ~139 days).",
+      "title": "Use",
+      "description": "GPU busy is the share of time the card was computing. Memory traffic is how much of its top memory speed was used.",
       "gridPos": {
         "h": 8,
         "w": 8,
@@ -1524,7 +1536,8 @@
           },
           "decimals": 0,
           "min": 0,
-          "max": 1
+          "max": 1,
+          "noValue": "No readings in this period"
         },
         "overrides": [
           {
@@ -1545,7 +1558,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "memory bandwidth"
+              "options": "memory traffic"
             },
             "properties": [
               {
@@ -1590,19 +1603,49 @@
             "uid": "vm"
           },
           "expr": "max(avg_over_time((nvidia_smi_utilization_memory_ratio{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"} * nvidia_smi_clocks_current_memory_clock_hz{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"} / nvidia_smi_clocks_max_memory_clock_hz{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"})[$__interval:2m]))",
-          "legendFormat": "memory bandwidth",
+          "legendFormat": "memory traffic",
           "instant": false,
           "range": true,
           "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "vm"
+          },
+          "refId": "axis",
+          "expr": "label_set(1 if ($__range_s <= 86400),\"axis\",\"time:HH:mm\") or label_set(1 if ($__range_s > 86400 and $__range_s <= 259200),\"axis\",\"time:ddd HH:mm\") or label_set(1 if ($__range_s > 259200),\"axis\",\"time:D MMM\")",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
         }
       ],
-      "interval": "2m"
+      "interval": "2m",
+      "transformations": [
+        {
+          "id": "configFromData",
+          "options": {
+            "configRefId": "axis",
+            "applyTo": {
+              "id": "byType",
+              "options": "time"
+            },
+            "mappings": [
+              {
+                "fieldName": "axis",
+                "handlerKey": "unit"
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "id": 7,
       "type": "timeseries",
-      "title": "VRAM",
-      "description": "Framebuffer split into used, driver-reserved and free; the stack sums to the card's total memory.",
+      "title": "Memory",
+      "description": "What the card's memory is taken up by: in use, kept back by the driver, and free. Together they are all of it.",
       "gridPos": {
         "h": 8,
         "w": 8,
@@ -1663,13 +1706,14 @@
             ]
           },
           "decimals": 1,
-          "min": 0
+          "min": 0,
+          "noValue": "No readings in this period"
         },
         "overrides": [
           {
             "matcher": {
               "id": "byName",
-              "options": "used"
+              "options": "in use"
             },
             "properties": [
               {
@@ -1684,7 +1728,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "reserved"
+              "options": "driver"
             },
             "properties": [
               {
@@ -1745,7 +1789,7 @@
             "uid": "vm"
           },
           "expr": "max(nvidia_smi_memory_used_bytes{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"})",
-          "legendFormat": "used",
+          "legendFormat": "in use",
           "instant": false,
           "range": true,
           "refId": "A"
@@ -1756,7 +1800,7 @@
             "uid": "vm"
           },
           "expr": "max(nvidia_smi_memory_reserved_bytes{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"})",
-          "legendFormat": "reserved",
+          "legendFormat": "driver",
           "instant": false,
           "range": true,
           "refId": "B"
@@ -1771,14 +1815,44 @@
           "instant": false,
           "range": true,
           "refId": "C"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "vm"
+          },
+          "refId": "axis",
+          "expr": "label_set(1 if ($__range_s <= 86400),\"axis\",\"time:HH:mm\") or label_set(1 if ($__range_s > 86400 and $__range_s <= 259200),\"axis\",\"time:ddd HH:mm\") or label_set(1 if ($__range_s > 259200),\"axis\",\"time:D MMM\")",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "configFromData",
+          "options": {
+            "configRefId": "axis",
+            "applyTo": {
+              "id": "byType",
+              "options": "time"
+            },
+            "mappings": [
+              {
+                "fieldName": "axis",
+                "handlerKey": "unit"
+              }
+            ]
+          }
         }
       ]
     },
     {
       "id": 8,
       "type": "timeseries",
-      "title": "Clocks",
-      "description": "Graphics and memory clocks as a share of each one's maximum (time-averaged per step), on one axis. Absolute values: the Graphics clock card and the Link & Limits table.",
+      "title": "Clock speeds",
+      "description": "Both clocks as a share of their top speed. The real figures are in the table Against its limits.",
       "gridPos": {
         "h": 8,
         "w": 8,
@@ -1840,7 +1914,8 @@
           },
           "decimals": 0,
           "min": 0,
-          "max": 1
+          "max": 1,
+          "noValue": "No readings in this period"
         },
         "overrides": [
           {
@@ -1910,13 +1985,43 @@
           "instant": false,
           "range": true,
           "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "vm"
+          },
+          "refId": "axis",
+          "expr": "label_set(1 if ($__range_s <= 86400),\"axis\",\"time:HH:mm\") or label_set(1 if ($__range_s > 86400 and $__range_s <= 259200),\"axis\",\"time:ddd HH:mm\") or label_set(1 if ($__range_s > 259200),\"axis\",\"time:D MMM\")",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
+        }
+      ],
+      "transformations": [
+        {
+          "id": "configFromData",
+          "options": {
+            "configRefId": "axis",
+            "applyTo": {
+              "id": "byType",
+              "options": "time"
+            },
+            "mappings": [
+              {
+                "fieldName": "axis",
+                "handlerKey": "unit"
+              }
+            ]
+          }
         }
       ]
     },
     {
       "id": 9,
       "type": "row",
-      "title": "State History",
+      "title": "What slowed it down",
       "collapsed": false,
       "gridPos": {
         "h": 1,
@@ -1929,8 +2034,8 @@
     {
       "id": 10,
       "type": "state-timeline",
-      "title": "Clock Limiter & P-State",
-      "description": "Two rows on one time axis. Clock limiter: the most specific active reason in each step, taking any flag raised within the step (max_over_time) so brief events survive long ranges; a faint band means data but nothing limiting, a gap means no data. P-state: the most common state in each step (mode_over_time) -- time-in-state stays honest (the busiest-state reduction painted P1 over 93% of a day that spent 38% there); P0 = maximum performance, P8+ = idle.",
+      "title": "Slowdowns and power state",
+      "description": "Slowed by shows when something held the clock speed back; the power limit is normal under full load. Power state runs from P0, full speed, to P8 and above, idle.",
       "gridPos": {
         "h": 6,
         "w": 18,
@@ -1952,37 +2057,37 @@
               "type": "value",
               "options": {
                 "0": {
-                  "text": "",
-                  "color": "rgba(137, 135, 129, 0.14)",
+                  "text": "not slowed",
+                  "color": "rgba(137, 135, 129, 0.2)",
                   "index": 0
                 },
                 "1": {
-                  "text": "Power cap",
-                  "color": "#fab219",
+                  "text": "power limit",
+                  "color": "#898781",
                   "index": 1
                 },
                 "2": {
-                  "text": "HW slowdown",
-                  "color": "#fab219",
+                  "text": "hardware",
+                  "color": "#a87900",
                   "index": 2
                 },
                 "3": {
-                  "text": "Thermal (SW)",
-                  "color": "#fab219",
+                  "text": "heat",
+                  "color": "#a87900",
                   "index": 3
                 },
                 "4": {
-                  "text": "Thermal (HW)",
+                  "text": "heat",
                   "color": "#d03b3b",
                   "index": 4
                 },
                 "5": {
-                  "text": "Power brake",
+                  "text": "power supply",
                   "color": "#d03b3b",
                   "index": 5
                 },
                 "6": {
-                  "text": "Recovery needed",
+                  "text": "needs reset",
                   "color": "#d03b3b",
                   "index": 6
                 }
@@ -2008,13 +2113,14 @@
               "tooltip": false,
               "viz": false
             }
-          }
+          },
+          "noValue": "No readings in this period"
         },
         "overrides": [
           {
             "matcher": {
               "id": "byName",
-              "options": "P-state"
+              "options": "Power state"
             },
             "properties": [
               {
@@ -2024,7 +2130,7 @@
                     "type": "value",
                     "options": {
                       "0": {
-                        "text": "P0",
+                        "text": "P0, full speed",
                         "color": "#9ec5f4",
                         "index": 0
                       },
@@ -2064,7 +2170,7 @@
                         "index": 7
                       },
                       "8": {
-                        "text": "P8",
+                        "text": "P8, idle",
                         "color": "#184f95",
                         "index": 8
                       },
@@ -2113,11 +2219,11 @@
       },
       "options": {
         "mergeValues": true,
-        "showValue": "auto",
+        "showValue": "never",
         "alignValue": "left",
         "rowHeight": 0.8,
         "legend": {
-          "showLegend": false,
+          "showLegend": true,
           "displayMode": "list",
           "placement": "bottom"
         },
@@ -2134,7 +2240,7 @@
             "uid": "vm"
           },
           "expr": "max(label_set(max(max_over_time(nvidia_smi_clocks_event_reasons_sw_power_cap{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}[$__interval])) * 1, \"r\", \"1\") or label_set(max(max_over_time(nvidia_smi_clocks_event_reasons_hw_slowdown{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}[$__interval])) * 2, \"r\", \"2\") or label_set(max(max_over_time(nvidia_smi_clocks_event_reasons_sw_thermal_slowdown{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}[$__interval])) * 3, \"r\", \"3\") or label_set(max(max_over_time(nvidia_smi_clocks_event_reasons_hw_thermal_slowdown{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}[$__interval])) * 4, \"r\", \"4\") or label_set(max(max_over_time(nvidia_smi_clocks_event_reasons_hw_power_brake_slowdown{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}[$__interval])) * 5, \"r\", \"5\") or label_set((max(max_over_time(nvidia_smi_gpu_recovery_action{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}[$__interval])) > bool 0) * 6, \"r\", \"6\"))",
-          "legendFormat": "Clock limiter",
+          "legendFormat": "Slowed by",
           "instant": false,
           "range": true,
           "refId": "A"
@@ -2145,19 +2251,49 @@
             "uid": "vm"
           },
           "expr": "min(mode_over_time(nvidia_smi_pstate{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}[$__interval]))",
-          "legendFormat": "P-state",
+          "legendFormat": "Power state",
           "instant": false,
           "range": true,
           "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "vm"
+          },
+          "refId": "axis",
+          "expr": "label_set(1 if ($__range_s <= 86400),\"axis\",\"time:HH:mm\") or label_set(1 if ($__range_s > 86400 and $__range_s <= 259200),\"axis\",\"time:ddd HH:mm\") or label_set(1 if ($__range_s > 259200),\"axis\",\"time:D MMM\")",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "format": "table"
         }
       ],
-      "interval": "5m"
+      "interval": "5m",
+      "transformations": [
+        {
+          "id": "configFromData",
+          "options": {
+            "configRefId": "axis",
+            "applyTo": {
+              "id": "byType",
+              "options": "time"
+            },
+            "mappings": [
+              {
+                "fieldName": "axis",
+                "handlerKey": "unit"
+              }
+            ]
+          }
+        }
+      ]
     },
     {
       "id": 11,
       "type": "stat",
-      "title": "Throttled",
-      "description": "How long a specific throttle reason (power cap, SW/HW thermal, power brake) held the clocks over the dashboard range, from the 15-second flags: the flagged share of samples x the range. The driver's cumulative *_seconds counters are not used -- on this box the power-cap counter froze at 235 s while the flag kept firing. The umbrella HW-slowdown flag is left out (it also fires on P-state changes).",
+      "title": "Slowed down",
+      "description": "How long the power limit, heat or a power fault held the card back in this period.",
       "gridPos": {
         "h": 6,
         "w": 6,
@@ -2201,7 +2337,7 @@
               },
               {
                 "id": "decimals",
-                "value": 2
+                "value": 1
               }
             ]
           }
@@ -2215,7 +2351,7 @@
           "fields": "",
           "values": false
         },
-        "orientation": "auto",
+        "orientation": "horizontal",
         "textMode": "value_and_name",
         "wideLayout": true,
         "colorMode": "none",
@@ -2223,7 +2359,7 @@
         "justifyMode": "auto",
         "showPercentChange": false,
         "text": {
-          "valueSize": 22,
+          "valueSize": 18,
           "titleSize": 12
         }
       },
@@ -2245,7 +2381,7 @@
             "uid": "vm"
           },
           "expr": "sum(avg_over_time({__name__=~\"nvidia_smi_clocks_event_reasons_(sw_power_cap|sw_thermal_slowdown|hw_thermal_slowdown|hw_power_brake_slowdown)\",job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}[$__range]))",
-          "legendFormat": "Share of range",
+          "legendFormat": "Share of the period",
           "instant": true,
           "range": false,
           "refId": "B"
@@ -2255,7 +2391,7 @@
     {
       "id": 13,
       "type": "row",
-      "title": "Device & Exporter",
+      "title": "The card and its readings",
       "collapsed": false,
       "gridPos": {
         "h": 1,
@@ -2268,165 +2404,37 @@
     {
       "id": 14,
       "type": "table",
-      "title": "Device",
-      "description": "Identity of the selected GPU from nvidia_smi_gpu_info: the newest label set seen in 30 days (topk_max on the last-sample timestamp, so a driver upgrade replaces the old row instead of adding a column).",
-      "gridPos": {
-        "h": 9,
-        "w": 7,
-        "x": 0,
-        "y": 30
-      },
+      "title": "The card",
+      "description": "Which card, driver and firmware this is, as last reported.",
       "datasource": {
         "type": "prometheus",
         "uid": "vm"
       },
-      "fieldConfig": {
-        "defaults": {
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "text"
-          },
-          "custom": {
-            "align": "left",
-            "cellOptions": {
-              "type": "auto"
-            },
-            "inspect": false,
-            "filterable": false
-          },
-          "mappings": [],
-          "thresholds": {
-            "mode": "absolute",
-            "steps": [
-              {
-                "color": "text",
-                "value": null
-              }
-            ]
-          }
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byName",
-              "options": "Field"
-            },
-            "properties": [
-              {
-                "id": "custom.width",
-                "value": 140
-              },
-              {
-                "id": "displayName",
-                "value": "Device"
-              },
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#898781"
-                }
-              },
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "color-text"
-                }
-              }
-            ]
-          }
-        ]
+      "gridPos": {
+        "x": 0,
+        "y": 30,
+        "w": 8,
+        "h": 10
       },
-      "options": {
-        "showHeader": true,
-        "cellHeight": "md",
-        "footer": {
-          "show": false,
-          "reducer": [
-            "sum"
-          ],
-          "countRows": false,
-          "fields": ""
-        }
-      },
-      "transformations": [
-        {
-          "id": "organize",
-          "options": {
-            "excludeByName": {
-              "Time": true,
-              "Value": true
-            },
-            "indexByName": {
-              "name": 0,
-              "driver_version": 1,
-              "cuda_version": 2,
-              "vbios_version": 3,
-              "compute_cap": 4,
-              "driver_model_current": 5,
-              "pci_bus_id": 6
-            },
-            "renameByName": {
-              "name": "GPU",
-              "driver_version": "Driver",
-              "cuda_version": "CUDA",
-              "vbios_version": "VBIOS",
-              "compute_cap": "Compute capability",
-              "driver_model_current": "Driver model",
-              "pci_bus_id": "PCI bus"
-            }
-          }
-        },
-        {
-          "id": "transpose",
-          "options": {}
-        }
-      ],
       "targets": [
         {
           "datasource": {
             "type": "prometheus",
             "uid": "vm"
           },
-          "expr": "max by (name, driver_version, cuda_version, vbios_version, compute_cap, driver_model_current, pci_bus_id)(topk_max(1, tlast_over_time(nvidia_smi_gpu_info{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}[30d]))) @ now()",
-          "legendFormat": "__auto",
-          "instant": true,
-          "range": false,
           "refId": "A",
-          "format": "table"
+          "expr": "label_transform(label_transform(topk_max(1, tlast_over_time(nvidia_smi_gpu_info{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}[30d] @ now())),\"name\",\"^NVIDIA (GeForce )?\",\"\"),\"pci_bus_id\",\"^0+:\",\"\")",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
         }
-      ]
-    },
-    {
-      "id": 15,
-      "type": "table",
-      "title": "Link & Limits",
-      "description": "Where the card sits against its own ceilings right now: power against the enforced limit, VRAM against capacity, clocks against their maxima, and the PCIe link against what the card supports (a link running narrower than its maximum -- e.g. x8 of x16 -- is set by the slot or riser; it barely matters for inference, where weights stay on the card).",
-      "gridPos": {
-        "h": 9,
-        "w": 11,
-        "x": 7,
-        "y": 30
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "vm"
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
       },
       "fieldConfig": {
         "defaults": {
-          "color": {
-            "mode": "fixed",
-            "fixedColor": "text"
-          },
-          "unit": "none",
-          "custom": {
-            "align": "auto",
-            "cellOptions": {
-              "type": "auto"
-            },
-            "inspect": false,
-            "filterable": false
-          },
           "mappings": [],
           "thresholds": {
             "mode": "absolute",
@@ -2436,6 +2444,18 @@
                 "value": null
               }
             ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "noValue": "No readings in the last 30 days",
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": false,
+            "inspect": false
           }
         },
         "overrides": [
@@ -2447,7 +2467,168 @@
             "properties": [
               {
                 "id": "custom.width",
-                "value": 165
+                "value": 91
+              },
+              {
+                "id": "mappings",
+                "value": [
+                  {
+                    "type": "value",
+                    "options": {
+                      "name": {
+                        "text": "Name",
+                        "index": 0
+                      },
+                      "driver_version": {
+                        "text": "Driver",
+                        "index": 1
+                      },
+                      "cuda_version": {
+                        "text": "CUDA",
+                        "index": 2
+                      },
+                      "vbios_version": {
+                        "text": "VBIOS",
+                        "index": 3
+                      },
+                      "compute_cap": {
+                        "text": "Compute",
+                        "index": 4
+                      },
+                      "driver_model_current": {
+                        "text": "Driver type",
+                        "index": 5
+                      },
+                      "pci_bus_id": {
+                        "text": "PCI bus",
+                        "index": 6
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Value"
+            },
+            "properties": [
+              {
+                "id": "custom.cellOptions",
+                "value": {
+                  "type": "auto",
+                  "wrapText": true
+                }
+              },
+              {
+                "id": "custom.minWidth",
+                "value": 120
+              }
+            ]
+          }
+        ]
+      },
+      "transformations": [
+        {
+          "id": "labelsToFields",
+          "options": {
+            "mode": "rows",
+            "keepLabels": [
+              "name",
+              "driver_version",
+              "cuda_version",
+              "vbios_version",
+              "compute_cap",
+              "driver_model_current",
+              "pci_bus_id"
+            ]
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {},
+            "indexByName": {
+              "label": 0,
+              "value": 1
+            },
+            "renameByName": {
+              "label": "Item",
+              "value": "Value"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "type": "table",
+      "title": "Against its limits",
+      "description": "Where the card stands now against its own limits. Fewer PCIe lanes than the maximum come from the slot, and hardly matter here: the model stays on the card.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "vm"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 30,
+        "w": 10,
+        "h": 10
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "vm"
+          },
+          "refId": "A",
+          "expr": "sort_by_label(label_set(round(max(last_over_time(nvidia_smi_power_draw_watts{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}[2m] @ now()))),\"item\",\"Power, W\",\"part\",\"now\",\"order\",\"0now\") or label_set(round(max(last_over_time(nvidia_smi_enforced_power_limit_watts{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}[2m] @ now()))),\"item\",\"Power, W\",\"part\",\"top\",\"order\",\"0top\") or label_set(round(max(last_over_time(nvidia_smi_memory_used_bytes{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}[2m] @ now())) / 1073741824, 0.1),\"item\",\"Memory, GiB\",\"part\",\"now\",\"order\",\"1now\") or label_set(round(max(last_over_time(nvidia_smi_memory_total_bytes{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}[2m] @ now())) / 1073741824, 0.1),\"item\",\"Memory, GiB\",\"part\",\"top\",\"order\",\"1top\") or label_set(round(max(last_over_time(nvidia_smi_clocks_current_graphics_clock_hz{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}[2m] @ now())) / 1000000),\"item\",\"GPU clock, MHz\",\"part\",\"now\",\"order\",\"2now\") or label_set(round(max(last_over_time(nvidia_smi_clocks_max_graphics_clock_hz{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}[2m] @ now())) / 1000000),\"item\",\"GPU clock, MHz\",\"part\",\"top\",\"order\",\"2top\") or label_set(round(max(last_over_time(nvidia_smi_clocks_current_memory_clock_hz{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}[2m] @ now())) / 1000000),\"item\",\"Memory, MHz\",\"part\",\"now\",\"order\",\"3now\") or label_set(round(max(last_over_time(nvidia_smi_clocks_max_memory_clock_hz{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}[2m] @ now())) / 1000000),\"item\",\"Memory, MHz\",\"part\",\"top\",\"order\",\"3top\") or label_set(round(max(last_over_time(nvidia_smi_pcie_link_gen_current{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}[2m] @ now()))),\"item\",\"PCIe generation\",\"part\",\"now\",\"order\",\"4now\") or label_set(round(max(last_over_time(nvidia_smi_pcie_link_gen_max{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}[2m] @ now()))),\"item\",\"PCIe generation\",\"part\",\"top\",\"order\",\"4top\") or label_set(round(max(last_over_time(nvidia_smi_pcie_link_width_current{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}[2m] @ now()))),\"item\",\"PCIe lanes\",\"part\",\"now\",\"order\",\"5now\") or label_set(round(max(last_over_time(nvidia_smi_pcie_link_width_max{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}[2m] @ now()))),\"item\",\"PCIe lanes\",\"part\",\"top\",\"order\",\"5top\"),\"order\")",
+          "legendFormat": "",
+          "instant": true,
+          "range": false
+        }
+      ],
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          },
+          "noValue": "No readings in the last 2 minutes",
+          "custom": {
+            "align": "auto",
+            "cellOptions": {
+              "type": "auto"
+            },
+            "filterable": false,
+            "inspect": false
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Item"
+            },
+            "properties": [
+              {
+                "id": "custom.minWidth",
+                "value": 124
               }
             ]
           },
@@ -2459,7 +2640,11 @@
             "properties": [
               {
                 "id": "custom.width",
-                "value": 70
+                "value": 56
+              },
+              {
+                "id": "unit",
+                "value": "locale"
               },
               {
                 "id": "custom.align",
@@ -2470,12 +2655,16 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Max"
+              "options": "Limit"
             },
             "properties": [
               {
                 "id": "custom.width",
-                "value": 70
+                "value": 56
+              },
+              {
+                "id": "unit",
+                "value": "locale"
               },
               {
                 "id": "custom.align",
@@ -2486,9 +2675,13 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Of max"
+              "options": "Share"
             },
             "properties": [
+              {
+                "id": "custom.width",
+                "value": 53
+              },
               {
                 "id": "unit",
                 "value": "percentunit"
@@ -2498,132 +2691,112 @@
                 "value": 0
               },
               {
-                "id": "min",
-                "value": 0
-              },
-              {
-                "id": "max",
-                "value": 1
-              },
-              {
-                "id": "custom.minWidth",
-                "value": 120
-              },
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "#898781"
-                }
-              },
-              {
-                "id": "custom.cellOptions",
-                "value": {
-                  "type": "gauge",
-                  "mode": "basic",
-                  "valueDisplayMode": "text"
-                }
+                "id": "custom.align",
+                "value": "right"
               }
             ]
           }
         ]
       },
-      "options": {
-        "showHeader": true,
-        "cellHeight": "sm",
-        "footer": {
-          "show": false,
-          "reducer": [
-            "sum"
-          ],
-          "countRows": false,
-          "fields": ""
-        }
-      },
       "transformations": [
         {
-          "id": "merge",
-          "options": {}
+          "id": "reduce",
+          "options": {
+            "mode": "seriesToRows",
+            "reducers": [
+              "lastNotNull"
+            ],
+            "labelsToFields": true
+          }
         },
         {
-          "id": "sortBy",
+          "id": "groupBy",
           "options": {
-            "sort": [
-              {
-                "field": "o",
-                "desc": false
+            "fields": {
+              "item": {
+                "aggregations": [],
+                "operation": "groupby"
+              },
+              "part": {
+                "aggregations": [],
+                "operation": "groupby"
+              },
+              "Last *": {
+                "aggregations": [
+                  "lastNotNull"
+                ],
+                "operation": "aggregate"
               }
-            ]
+            }
           }
         },
         {
           "id": "organize",
           "options": {
-            "excludeByName": {
-              "Time": true,
-              "o": true
-            },
-            "indexByName": {
-              "item": 0,
-              "Value #A": 1,
-              "Value #B": 2,
-              "Value #C": 3
-            },
+            "excludeByName": {},
+            "indexByName": {},
             "renameByName": {
-              "item": "Item",
-              "Value #A": "Now",
-              "Value #B": "Max",
-              "Value #C": "Of max"
+              "Last * (lastNotNull)": "Amount"
             }
           }
-        }
-      ],
-      "targets": [
-        {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "vm"
-          },
-          "expr": "(label_set(round(round(max(nvidia_smi_power_draw_watts{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"})), 0.1), \"item\", \"Power (W)\", \"o\", \"1\") or label_set(round(max(nvidia_smi_memory_used_bytes{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}) / 1073741824, 0.1), \"item\", \"VRAM (GiB)\", \"o\", \"2\") or label_set(round(max(nvidia_smi_clocks_current_graphics_clock_hz{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}) / 1e6, 0.1), \"item\", \"Graphics clock (MHz)\", \"o\", \"3\") or label_set(round(max(nvidia_smi_clocks_current_memory_clock_hz{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}) / 1e6, 0.1), \"item\", \"Memory clock (MHz)\", \"o\", \"4\") or label_set(round(max(nvidia_smi_pcie_link_gen_current{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}), 0.1), \"item\", \"PCIe generation\", \"o\", \"5\") or label_set(round(max(nvidia_smi_pcie_link_width_current{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}), 0.1), \"item\", \"PCIe lanes\", \"o\", \"6\")) @ now()",
-          "legendFormat": "__auto",
-          "instant": true,
-          "range": false,
-          "refId": "A",
-          "format": "table"
         },
         {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "vm"
-          },
-          "expr": "(label_set(round(max(nvidia_smi_enforced_power_limit_watts{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}), 0.1), \"item\", \"Power (W)\", \"o\", \"1\") or label_set(round(max(nvidia_smi_memory_total_bytes{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}) / 1073741824, 0.1), \"item\", \"VRAM (GiB)\", \"o\", \"2\") or label_set(round(max(nvidia_smi_clocks_max_graphics_clock_hz{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}) / 1e6, 0.1), \"item\", \"Graphics clock (MHz)\", \"o\", \"3\") or label_set(round(max(nvidia_smi_clocks_max_memory_clock_hz{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}) / 1e6, 0.1), \"item\", \"Memory clock (MHz)\", \"o\", \"4\") or label_set(round(max(nvidia_smi_pcie_link_gen_max{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}), 0.1), \"item\", \"PCIe generation\", \"o\", \"5\") or label_set(round(max(nvidia_smi_pcie_link_width_max{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}), 0.1), \"item\", \"PCIe lanes\", \"o\", \"6\")) @ now()",
-          "legendFormat": "__auto",
-          "instant": true,
-          "range": false,
-          "refId": "B",
-          "format": "table"
+          "id": "groupingToMatrix",
+          "options": {
+            "columnField": "part",
+            "rowField": "item",
+            "valueField": "Amount",
+            "emptyValue": "null"
+          }
         },
         {
-          "datasource": {
-            "type": "prometheus",
-            "uid": "vm"
-          },
-          "expr": "(label_set((round(max(nvidia_smi_power_draw_watts{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}))) / (max(nvidia_smi_enforced_power_limit_watts{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"})), \"item\", \"Power (W)\", \"o\", \"1\") or label_set((max(nvidia_smi_memory_used_bytes{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}) / 1073741824) / (max(nvidia_smi_memory_total_bytes{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}) / 1073741824), \"item\", \"VRAM (GiB)\", \"o\", \"2\") or label_set((max(nvidia_smi_clocks_current_graphics_clock_hz{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}) / 1e6) / (max(nvidia_smi_clocks_max_graphics_clock_hz{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}) / 1e6), \"item\", \"Graphics clock (MHz)\", \"o\", \"3\") or label_set((max(nvidia_smi_clocks_current_memory_clock_hz{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}) / 1e6) / (max(nvidia_smi_clocks_max_memory_clock_hz{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}) / 1e6), \"item\", \"Memory clock (MHz)\", \"o\", \"4\") or label_set((max(nvidia_smi_pcie_link_gen_current{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"})) / (max(nvidia_smi_pcie_link_gen_max{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"})), \"item\", \"PCIe generation\", \"o\", \"5\") or label_set((max(nvidia_smi_pcie_link_width_current{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"})) / (max(nvidia_smi_pcie_link_width_max{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"})), \"item\", \"PCIe lanes\", \"o\", \"6\")) @ now()",
-          "legendFormat": "__auto",
-          "instant": true,
-          "range": false,
-          "refId": "C",
-          "format": "table"
+          "id": "calculateField",
+          "options": {
+            "mode": "binary",
+            "alias": "Share",
+            "binary": {
+              "left": {
+                "matcher": {
+                  "id": "byName",
+                  "options": "now"
+                }
+              },
+              "operator": "/",
+              "right": {
+                "matcher": {
+                  "id": "byName",
+                  "options": "top"
+                }
+              }
+            }
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {},
+            "indexByName": {
+              "item\\part": 0,
+              "now": 1,
+              "top": 2,
+              "Share": 3
+            },
+            "renameByName": {
+              "item\\part": "Item",
+              "now": "Now",
+              "top": "Limit"
+            }
+          }
         }
       ]
     },
     {
       "id": 16,
       "type": "stat",
-      "title": "Exporter",
-      "description": "Health of the metrics path on the GPU box, evaluated now: the vmagent scrape of the exporter and the exporter's last nvidia-smi call (vmagent runs on the box, so an outage leaves no samples at all -- missing reads DOWN / FAILING), how long the call took, failed scrapes over the dashboard range, and how old the newest GPU sample is.",
+      "title": "Readings",
+      "description": "Whether the readings on this page still arrive. Failed readings are counted over the picked period; the other figures are from now.",
       "gridPos": {
-        "h": 9,
+        "h": 10,
         "w": 6,
         "x": 18,
         "y": 30
@@ -2664,12 +2837,12 @@
                     "type": "value",
                     "options": {
                       "0": {
-                        "text": "● DOWN",
+                        "text": "✕ Down",
                         "color": "#d03b3b",
                         "index": 0
                       },
                       "1": {
-                        "text": "● UP",
+                        "text": "✓ Up",
                         "color": "#0ca30c",
                         "index": 1
                       }
@@ -2708,12 +2881,12 @@
                     "type": "value",
                     "options": {
                       "0": {
-                        "text": "● FAILING",
+                        "text": "✕ Failing",
                         "color": "#d03b3b",
                         "index": 0
                       },
                       "1": {
-                        "text": "● OK",
+                        "text": "✓ OK",
                         "color": "#0ca30c",
                         "index": 1
                       }
@@ -2751,7 +2924,7 @@
               },
               {
                 "id": "decimals",
-                "value": 2
+                "value": 0
               },
               {
                 "id": "thresholds",
@@ -2763,7 +2936,7 @@
                       "value": null
                     },
                     {
-                      "color": "#fab219",
+                      "color": "#a87900",
                       "value": 2
                     },
                     {
@@ -2795,7 +2968,7 @@
                       "value": null
                     },
                     {
-                      "color": "#fab219",
+                      "color": "#a87900",
                       "value": 10
                     }
                   ]
@@ -2827,7 +3000,7 @@
                       "value": null
                     },
                     {
-                      "color": "#fab219",
+                      "color": "#a87900",
                       "value": 60
                     },
                     {
@@ -2867,8 +3040,8 @@
             "type": "prometheus",
             "uid": "vm"
           },
-          "expr": "(max(last_over_time(up{job=\"gpu\",host=~\"$host\"}[2m])) @ now()) or on() vector(0)",
-          "legendFormat": "Scrape",
+          "expr": "(max(last_over_time(up{job=\"gpu\",host=~\"$host\"}[2m] @ now()))) or on() vector(0)",
+          "legendFormat": "Connection",
           "instant": true,
           "range": false,
           "refId": "A"
@@ -2878,8 +3051,8 @@
             "type": "prometheus",
             "uid": "vm"
           },
-          "expr": "(max(last_over_time(nvidia_smi_last_collect_success{job=\"gpu\",host=~\"$host\"}[2m])) @ now()) or on() vector(0)",
-          "legendFormat": "nvidia-smi",
+          "expr": "(max(last_over_time(nvidia_smi_last_collect_success{job=\"gpu\",host=~\"$host\"}[2m] @ now()))) or on() vector(0)",
+          "legendFormat": "Card answers",
           "instant": true,
           "range": false,
           "refId": "B"
@@ -2889,8 +3062,8 @@
             "type": "prometheus",
             "uid": "vm"
           },
-          "expr": "max(last_over_time(nvidia_smi_last_collect_duration_seconds{job=\"gpu\",host=~\"$host\"}[2m])) @ now()",
-          "legendFormat": "Collect time",
+          "expr": "max(last_over_time(nvidia_smi_last_collect_duration_seconds{job=\"gpu\",host=~\"$host\"}[2m] @ now()))",
+          "legendFormat": "Time per reading",
           "instant": true,
           "range": false,
           "refId": "C"
@@ -2901,7 +3074,7 @@
             "uid": "vm"
           },
           "expr": "sum(increase(nvidia_smi_failed_scrapes_total{job=\"gpu\",host=~\"$host\"}[$__range]))",
-          "legendFormat": "Failed scrapes",
+          "legendFormat": "Failed readings",
           "instant": true,
           "range": false,
           "refId": "D"
@@ -2911,8 +3084,8 @@
             "type": "prometheus",
             "uid": "vm"
           },
-          "expr": "now() - (max(tlast_over_time(nvidia_smi_power_draw_watts{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}[30d])) @ now())",
-          "legendFormat": "Newest sample",
+          "expr": "now() - (max(tlast_over_time(nvidia_smi_power_draw_watts{job=\"gpu\",host=~\"$host\",uuid=~\"$gpu\"}[30d] @ now())))",
+          "legendFormat": "Newest reading",
           "instant": true,
           "range": false,
           "refId": "E"

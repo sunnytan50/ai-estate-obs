@@ -922,14 +922,15 @@ def feeds_section(pid, y):
     status = (f"max by (lane)({lanes}) or label_set(max({scrapes.format('gpu')}),\"lane\",\"gpu\")"
               f" or label_set(max({scrapes.format('llm')}) + 2,\"lane\",\"llm\")")
     engine = ('{__name__=~"vllm:num_requests_running|sglang:num_running_reqs|llamacpp:requests_processing'
-              '|qwengine:num_requests_running"}')
+              '|qwengine:num_requests_running|muse:engine_info"}')
     seen = ("max by (lane)(now() - last_over_time(aiobs_lane_last_success_timestamp[30d] @ now()))"
             ' or label_set(now() - max(tlast_over_time(nvidia_smi_power_draw_watts[30d] @ now())),"lane","gpu")'
             f' or label_set(now() - max(tlast_over_time({engine}[30d] @ now())),"lane","llm")')
     up, down = {"text": "✓ Up", "color": GOOD}, {"text": "✕ Down", "color": BAD}
     off = {"text": "○ Off", "color": MUTED}
     states = {str(i): {**state, "index": i} for i, state in enumerate((down, up, off, up))}
-    history = [target("A", "(max(max_over_time(qwengine:num_requests_running[$__interval])) * 0 + 7)"
+    history = [target("A", "(max(max_over_time(muse:engine_info[$__interval])) * 0 + 8)"
+                           " or (max(max_over_time(qwengine:num_requests_running[$__interval])) * 0 + 7)"
                            " or (max(max_over_time(vllm:num_requests_running[$__interval])) * 0 + 6)"
                            " or (max(max_over_time(sglang:num_running_reqs[$__interval])) * 0 + 5)"
                            " or (max(max_over_time(llamacpp:requests_processing[$__interval])) * 0 + 4)", "AI engine"),
@@ -960,7 +961,8 @@ def feeds_section(pid, y):
                    "4": {"text": "llama.cpp", "color": "#c98500", "index": 4},
                    "5": {"text": "SGLang", "color": "#d55181", "index": 5},
                    "6": {"text": "vLLM", "color": "#3987e5", "index": 6},
-                   "7": {"text": "Qwengine", "color": "#379582", "index": 7}}}],
+                   "7": {"text": "Qwengine", "color": "#379582", "index": 7},
+                   "8": {"text": "Muse", "color": "#8a56b0", "index": 8}}}],
                "custom": {"lineWidth": 0, "fillOpacity": 80, "insertNulls": False, "spanNulls": False,
                           "hideFrom": {"legend": False, "tooltip": False, "viz": False}}}, interval="1m",
               transformations=[DATED]),

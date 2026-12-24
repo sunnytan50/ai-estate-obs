@@ -15,7 +15,7 @@ Rules for any agent (Claude, Droid, Codex) working in this repository. Global co
 - Dashboard dollars are API list-price value from the `usage` lane (`workstation/aiobs_collector/prices.py`). Never edit a price entry to correct the past; add a new entry with a later `since`. Frozen days are never re-pushed.
 
 ## Tests
-- Run the full suite from `workstation/` before any deploy: `python3 -m unittest discover -s tests` (445 tests on 2026-12-24). It must pass.
+- Run the full suite from `workstation/` before any deploy: `python3 -m unittest discover -s tests` (451 tests on 2026-12-24). It must pass.
 
 ## Deploy
 - Dashboards only: `rsync -az hub/grafana/dashboards/ remy-bot:/opt/observability/grafana/dashboards/`. Grafana re-reads provisioned files within ~10 s; no restart.
@@ -50,3 +50,7 @@ Rules for any agent (Claude, Droid, Codex) working in this repository. Global co
 - 2026-12-23: Owner asked for a new pass over the dashboard: polished, easy for a person to read, no overflow in any table, fast, and every Droid model, every Claude Code model, every CLI, and Codex through the ChatGPT app and the CLI counted; then a review, its findings fixed, and a commit and push. Done on all three pages. Choices made in that pass: the Client and Model filters take one choice at a time (several were lost on a touch screen), Codex speeds read "n/a" where the speed counter disagrees with the usage lane, and bars follow the length of the period. Standard, Fast and Ultrafast stay visible. Prices, frozen days, the collector and its schedule unchanged. See `docs/handoffs/2026-12-23-dashboard-redesign.md`.
 
 - 2026-12-23: Owner: "Fix the counter" (the Codex speed counter), so that the missing speeds show again. The `codex-speed` lane now reads compressed sessions too, closes a day after two days, and takes a speed the log missed from the session's own setting; its history was rebuilt once under new names (`_v2`). `--backfill` leaves days already sent of a corrected counter alone. Prices, frozen days of the `usage` lane and the schedule unchanged. See `docs/handoffs/2026-12-23-codex-speed-counter.md`.
+
+- 2026-12-23: Owner said "Add Glimmer": readings for Glimmer 1.5 on the Inference page. Its launcher in `local-llm-console` logs one line of figures per answer, `gpu-box/qwengine_metrics.py` reads that line as `muse:*`, and the page has Muse as its fifth engine. The yes covered one reload of Glimmer, the adapter's restart and that one page. Live on the tailnet hub. See `docs/handoffs/2026-12-23-inference-no-readings.md`.
+
+- 2026-12-24: Owner said "Add it too": Glimmer on the AI Estate page as well. Both pages now read the same five engines. `muse:engine_info` only says that the server is there, so it never counts as a running request. "Cache used" shows "–" instead of -1 when an engine does not report it. Live as version 48. Owner then said "Commit push": the Codex speed counter and Glimmer were committed separately and pushed the same day. See `docs/handoffs/2026-12-23-inference-no-readings.md`.

@@ -105,7 +105,8 @@ The new lane keeps its notes where the old one looks for them, and the old one w
 1. `git checkout c9196f8 -- workstation/aiobs_collector`, then remove `codex_sessions.py` and `day_ledger.py` there.
 2. In `collector-state.json`, put `lane:codex-speed:data` back from the copy in `private/codex-speed-20261223/`, between
    two runs. Leave everything else in the file as it is.
-3. `git checkout c9196f8 -- hub/grafana/dashboards/estate.json` and send that one file to the hub.
+3. `git checkout c9196f8 -- hub/grafana/dashboards/estate.json` and send that one file to the hub. Since 24 December this
+   also takes Glimmer off the page. `git revert ca2820f` does steps 1 and 3 and keeps it; only `AGENTS.md` conflicts.
 
 The `_v2` series can stay in the store; nothing else reads them.
 

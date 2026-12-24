@@ -145,28 +145,37 @@ GLYPHS = dict(zip(
      4.1, 4.2, 4.2, 6.6, 5.3, 5.3, 9.1, 13.9, 9.4, 5.9, 7.2, 12.5, 10.8, 12.9)))
 # estate.json's local-GPU panels, edited in the JSON; the generator carries them over as they are.
 CARRIED = {24, 25, 29, 3, 5, 4, 19, 28, 8}
+# The engines the local AI server may run, and the pages that read them. Muse is Meta's server for Glimmer.
+ENGINES = {"qwengine", "vllm", "sglang", "llamacpp", "muse"}
+ENGINE_PAGES = ("estate.json", "inference-detail.json")
 # What each engine calls the same thing. One that is not in a row does not report it.
 RUNNING = {"qwengine:num_requests_running", "vllm:num_requests_running", "sglang:num_running_reqs",
            "llamacpp:requests_processing"}
+PRESENT = RUNNING | {"muse:engine_info"}  # Muse does not say how many requests run, only that it is there
 SAME_THING = (
     "vllm:num_requests_waiting sglang:num_queue_reqs llamacpp:requests_deferred",
-    "qwengine:generation_tokens_total vllm:generation_tokens_total sglang:generation_tokens_total"
+    "qwengine:generation_tokens_total muse:generation_tokens_total vllm:generation_tokens_total sglang:generation_tokens_total"
     " llamacpp:tokens_predicted_total",
-    "qwengine:prompt_tokens_by_source_total vllm:prompt_tokens_by_source_total"
+    "qwengine:prompt_tokens_by_source_total muse:prompt_tokens_by_source_total vllm:prompt_tokens_by_source_total"
     " sglang:uncached_prompt_tokens_histogram_sum llamacpp:prompt_tokens_total",
-    "qwengine:prompt_tokens_by_source_total vllm:prompt_tokens_by_source_total sglang:cached_tokens_total"
-    " llamacpp:prompt_tokens_cached_total",
-    "qwengine:prefix_cache_hits_total qwengine:prefix_cache_queries_total vllm:prefix_cache_hits_total"
+    "qwengine:prompt_tokens_by_source_total muse:prompt_tokens_by_source_total vllm:prompt_tokens_by_source_total"
+    " sglang:cached_tokens_total llamacpp:prompt_tokens_cached_total",
+    "qwengine:prefix_cache_hits_total qwengine:prefix_cache_queries_total muse:prefix_cache_hits_total"
+    " muse:prefix_cache_queries_total vllm:prefix_cache_hits_total"
     " vllm:prefix_cache_queries_total sglang:cached_tokens_total sglang:prompt_tokens_total"
     " llamacpp:prompt_tokens_cached_total llamacpp:prompt_tokens_total",
     "qwengine:time_to_first_token_seconds_bucket vllm:time_to_first_token_seconds_bucket"
     " sglang:time_to_first_token_seconds_bucket",
-    "qwengine:e2e_request_latency_seconds_bucket vllm:e2e_request_latency_seconds_bucket"
+    "qwengine:e2e_request_latency_seconds_bucket muse:e2e_request_latency_seconds_bucket"
+    " vllm:e2e_request_latency_seconds_bucket"
     " sglang:e2e_request_latency_seconds_bucket",
-    "qwengine:e2e_request_latency_seconds_count vllm:e2e_request_latency_seconds_count"
+    "qwengine:e2e_request_latency_seconds_count muse:e2e_request_latency_seconds_count"
+    " vllm:e2e_request_latency_seconds_count"
     " sglang:e2e_request_latency_seconds_count",
-    "qwengine:request_prompt_tokens_bucket vllm:request_prompt_tokens_bucket sglang:prompt_tokens_histogram_bucket",
-    "qwengine:request_generation_tokens_bucket vllm:request_generation_tokens_bucket"
+    "qwengine:request_prompt_tokens_bucket muse:request_prompt_tokens_bucket vllm:request_prompt_tokens_bucket"
+    " sglang:prompt_tokens_histogram_bucket",
+    "qwengine:request_generation_tokens_bucket muse:request_generation_tokens_bucket"
+    " vllm:request_generation_tokens_bucket"
     " sglang:generation_tokens_histogram_bucket",
     "vllm:inter_token_latency_seconds_bucket sglang:inter_token_latency_seconds_bucket",
     "llamacpp:tokens_predicted_seconds_total llamacpp:tokens_predicted_total",  # its time per word, from two counters
@@ -212,6 +221,11 @@ def _exprs(dash: dict):
             expr = target.get("expr")
             if expr:
                 yield panel, expr
+
+
+def _engine_metrics(expr: str) -> set:
+    """The metrics of the local AI server that a query reads, whichever engine they belong to."""
+    return set(re.findall(r"\b(?:qwengine|muse|vllm|sglang|llamacpp):\w+", expr))
 
 
 def _variables(dash: dict) -> dict:
@@ -455,25 +469,107 @@ class TestAllDashboards(unittest.TestCase):
                     self.assertTrue(target["instant"], f"{name}: {panel['title']}")
                     self.assertNotEqual(target.get("format"), "table", f"{name}: {panel['title']}")
 
+    def test_a_rule_for_a_name_fits_a_name(self):
+        # Renaming a figure without its rule drops the unit and the "–": "Cache used" read -1 until 2026-12-24.
+        for name in EXPECTED_UIDS:
+            for panel in _walk(_load(name)["panels"]):
+                names = {t.get("legendFormat", "") for t in panel.get("targets", [])}
+                if panel["type"] in ("stat", "timeseries") and not any("{{" in n for n in names):
+                    for matcher in (o["matcher"] for o in panel["fieldConfig"]["overrides"]):
+                        fits = {"byName": lambda n: n == matcher["options"],
+                                "byRegexp": lambda n: re.search(matcher["options"].strip("/"), n)}.get(matcher["id"])
+                        self.assertTrue(not fits or any(map(fits, names)), f"{name}: panel {panel['id']}: {matcher}")
+
     def test_a_query_leaves_no_engine_out(self):
         # The local AI server changes engine; a query that leaves one out goes blank while that one runs.
         rows = [set(row.split()) for row in SAME_THING]
-        for name in ("estate.json", "inference-detail.json"):
+        for name in ENGINE_PAGES:
             for panel in _walk(_load(name)["panels"]):
                 where = f"{name}: panel {panel['id']} ({panel.get('title')})"
-                queries = [set(re.findall(r"\b(?:qwengine|vllm|sglang|llamacpp):\w+", t["expr"]))
-                           for t in panel.get("targets", [])]
-                everything = set().union(*queries)
+                queries = [_engine_metrics(t["expr"]) for t in panel.get("targets", [])]
                 if panel.get("title") == "How requests ended":  # each engine has its own words for this
-                    engines = {metric.split(":")[0] for metric in everything}
-                    self.assertEqual(engines, {"qwengine", "vllm", "sglang"}, where)
+                    everything = set().union(*queries)
+                    self.assertEqual({metric.split(":")[0] for metric in everything}, ENGINES - {"llamacpp"}, where)
                     continue
                 for read in queries:
                     for metric in read:
                         same = [row for row in rows if metric in row]
                         self.assertTrue(not same or any(row <= read for row in same), f"{where}: only {metric}")
-                # What is running now is also asked engine by engine, for the name of the model.
-                self.assertIn(RUNNING & everything, (set(), RUNNING), where)
+
+    def test_every_engine_is_seen_and_none_is_counted_as_a_request(self):
+        # Asked which engine is there, a panel that leaves one out shows none while that one runs. Asked how many
+        # requests run, `muse:engine_info` would read as one, always. Some panels ask engine by engine, for the model.
+        wrong = {}
+        for name in ENGINE_PAGES:
+            for panel in _walk(_load(name)["panels"]):
+                there, running = set(), set()
+                for target in panel.get("targets", []):
+                    read = _engine_metrics(target["expr"])
+                    if read <= PRESENT:
+                        (running if target.get("legendFormat", "").lower() == "running" else there).update(read)
+                for read, whole in ((there, PRESENT), (running, RUNNING)):
+                    if read and read != whole:
+                        wrong[f"{name}: panel {panel['id']} ({panel.get('title')})"] = read ^ whole
+        self.assertEqual(wrong, {})
+
+    def test_an_engine_looks_the_same_everywhere(self):
+        # "Now serving" and the bars of what ran, on both pages. The bars hold a number for each engine, and its name
+        # and colour are written beside that number by hand.
+        looks = {}
+        for name in ENGINE_PAGES:
+            for panel in _walk(_load(name)["panels"]):
+                look = {}
+                if panel.get("title") == "Now serving":
+                    colors = {o["matcher"]["options"]: o["properties"][0]["value"]["fixedColor"]
+                              for o in panel["fieldConfig"]["overrides"]}
+                    for target in panel["targets"]:
+                        if target["legendFormat"] != "Not reported":
+                            engine = _engine_metrics(target["expr"]).pop().split(":")[0]
+                            look[engine] = target["legendFormat"].split(" · ")[0], colors[target["refId"]]
+                elif panel["type"] == "state-timeline":
+                    words = panel["fieldConfig"]["defaults"]["mappings"][0]["options"]
+                    for target in panel["targets"]:
+                        for engine, number in re.findall(r"\b(\w+):\w+[^*]*\* 0 \+ (\d+)", target["expr"]):
+                            look[engine] = words[number]["text"], words[number]["color"]
+                if look:
+                    looks[f"{name}: panel {panel['id']}"] = look
+        self.assertEqual(len(looks), 4)
+        self.assertEqual({where: ENGINES - set(look) for where, look in looks.items() if set(look) != ENGINES}, {})
+        self.assertEqual(len({tuple(sorted(look.items())) for look in looks.values()}), 1, looks)
+
+    def test_every_engine_is_named_while_it_runs(self):
+        # "Not reported" and "nothing" show when none of the engines named beside them is there. One that is missing
+        # from that list runs under both names.
+        for name in ENGINE_PAGES:
+            seen = 0
+            for panel in _walk(_load(name)["panels"]):
+                exprs = [t["expr"] for t in panel.get("targets", [])]
+                for expr in exprs:
+                    if " unless on() " in expr:
+                        seen += 1
+                        where = f"{name}: panel {panel['id']} ({panel.get('title')})"
+                        named = set().union(*(_engine_metrics(other) for other in exprs if other != expr))
+                        self.assertEqual(_engine_metrics(expr), named, where)
+            self.assertGreaterEqual(seen, 1, name)
+
+    def test_the_model_filter_lists_the_models_of_every_engine(self):
+        listed = _engine_metrics(_variables(_load("inference-detail.json"))["model"]["query"])
+        self.assertEqual({metric.split(":")[0] for metric in listed},
+                         ENGINES - {"llamacpp"}, "llama.cpp does not name its model")
+
+    def test_how_requests_ended_says_which_engine(self):
+        # Two engines in one query would add up in one bar, and bars that name no engine are vLLM's.
+        panel = next(p for p in _walk(_load("inference-detail.json")["panels"]) if p.get("title") == "How requests ended")
+        names = {"vllm": "", "sglang": " (SGLang)", "qwengine": " (Qwengine)", "muse": " (Muse)"}
+        for target in panel["targets"]:
+            engines = {metric.split(":")[0] for metric in _engine_metrics(target["expr"])}
+            if engines:
+                self.assertEqual(len(engines), 1, f"query {target['refId']} reads {sorted(engines)}")
+                self.assertEqual(re.search(r"( \(\w+\))?$", target["legendFormat"]).group(), names[engines.pop()])
+        shown = {o["matcher"]["options"]: {q["id"]: q["value"] for q in o["properties"]}
+                 for o in panel["fieldConfig"]["overrides"]}
+        for word in ("stop", "length", "error"):  # Muse uses these words of vLLM's
+            self.assertEqual(shown[f"{word} (Muse)"], {**shown[word], "displayName": shown[word]["displayName"] + " (Muse)"})
 
     def test_every_referenced_variable_is_defined(self):
         for name in EXPECTED_UIDS:

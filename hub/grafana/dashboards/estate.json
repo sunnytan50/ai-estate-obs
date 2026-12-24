@@ -6340,7 +6340,7 @@
           "id": 24,
           "type": "stat",
           "title": "Now serving",
-          "description": "The engine and the model on the AI server of the GPU box right now (vLLM, SGLang, Qwengine or llama.cpp, which does not name its model). Not reported means that no engine sent figures in the last 2 minutes: it is off, or it is one this page cannot read.",
+          "description": "The engine and the model on the AI server of the GPU box right now (vLLM, SGLang, Qwengine, Muse or llama.cpp, which does not name its model). Not reported means that no engine sent figures in the last 2 minutes: it is off, or it is one this page cannot read.",
           "gridPos": {
             "x": 0,
             "y": 35,
@@ -6430,6 +6430,21 @@
                     }
                   }
                 ]
+              },
+              {
+                "matcher": {
+                  "id": "byFrameRefID",
+                  "options": "F"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#8a56b0"
+                    }
+                  }
+                ]
               }
             ]
           },
@@ -6503,7 +6518,18 @@
                 "type": "prometheus",
                 "uid": "vm"
               },
-              "expr": "vector(0) unless on() max(last_over_time({__name__=~\"vllm:num_requests_running|sglang:num_running_reqs|llamacpp:requests_processing|qwengine:num_requests_running\"}[2m] @ now()))",
+              "expr": "label_transform((max by (model_name)(last_over_time(muse:engine_info[2m] @ now()))),\"model_name\",\"-\",\"‑\")",
+              "legendFormat": "Muse · {{model_name}}",
+              "instant": true,
+              "range": false,
+              "refId": "F"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "vm"
+              },
+              "expr": "vector(0) unless on() max(last_over_time({__name__=~\"vllm:num_requests_running|sglang:num_running_reqs|llamacpp:requests_processing|qwengine:num_requests_running|muse:engine_info\"}[2m] @ now()))",
               "legendFormat": "Not reported",
               "instant": true,
               "range": false,
@@ -6515,7 +6541,7 @@
           "id": 25,
           "type": "stat",
           "title": "",
-          "description": "**Running:** requests being answered right now.\n\n**Waiting:** requests in the queue right now; any at all means that the engine is full.\n\n**Cache used:** how full the engine's working memory is right now.",
+          "description": "**Running:** requests being answered right now.\n\n**Waiting:** requests in the queue right now; any at all means that the engine is full.\n\n**Cache used:** how full the engine's working memory is right now.\n\n**–:** not reported by this engine.",
           "datasource": {
             "type": "prometheus",
             "uid": "vm"
@@ -6583,7 +6609,18 @@
           },
           "fieldConfig": {
             "defaults": {
-              "mappings": [],
+              "mappings": [
+                {
+                  "type": "value",
+                  "options": {
+                    "-1": {
+                      "text": "–",
+                      "color": "#898781",
+                      "index": 0
+                    }
+                  }
+                }
+              ],
               "thresholds": {
                 "mode": "absolute",
                 "steps": [
@@ -6613,21 +6650,6 @@
                   {
                     "id": "decimals",
                     "value": 0
-                  },
-                  {
-                    "id": "mappings",
-                    "value": [
-                      {
-                        "type": "value",
-                        "options": {
-                          "-1": {
-                            "text": "–",
-                            "color": "#898781",
-                            "index": 0
-                          }
-                        }
-                      }
-                    ]
                   }
                 ]
               },
@@ -6644,28 +6666,13 @@
                   {
                     "id": "decimals",
                     "value": 0
-                  },
-                  {
-                    "id": "mappings",
-                    "value": [
-                      {
-                        "type": "value",
-                        "options": {
-                          "-1": {
-                            "text": "–",
-                            "color": "#898781",
-                            "index": 0
-                          }
-                        }
-                      }
-                    ]
                   }
                 ]
               },
               {
                 "matcher": {
                   "id": "byName",
-                  "options": "Cache memory"
+                  "options": "Cache used"
                 },
                 "properties": [
                   {
@@ -6675,21 +6682,6 @@
                   {
                     "id": "decimals",
                     "value": 0
-                  },
-                  {
-                    "id": "mappings",
-                    "value": [
-                      {
-                        "type": "value",
-                        "options": {
-                          "-1": {
-                            "text": "–",
-                            "color": "#898781",
-                            "index": 0
-                          }
-                        }
-                      }
-                    ]
                   }
                 ]
               }
@@ -6718,7 +6710,7 @@
                 "uid": "vm"
               },
               "refId": "A",
-              "expr": "(sum(increase({__name__=~\"qwengine:prefix_cache_hits_total|vllm:prefix_cache_hits_total|sglang:cached_tokens_total|llamacpp:prompt_tokens_cached_total\"}[$__range]) keep_metric_names) / sum(increase({__name__=~\"qwengine:prefix_cache_queries_total|vllm:prefix_cache_queries_total|sglang:prompt_tokens_total|llamacpp:prompt_tokens_total\"}[$__range]) keep_metric_names)) or on() vector(-1)",
+              "expr": "(sum(increase({__name__=~\"qwengine:prefix_cache_hits_total|muse:prefix_cache_hits_total|vllm:prefix_cache_hits_total|sglang:cached_tokens_total|llamacpp:prompt_tokens_cached_total\"}[$__range]) keep_metric_names) / sum(increase({__name__=~\"qwengine:prefix_cache_queries_total|muse:prefix_cache_queries_total|vllm:prefix_cache_queries_total|sglang:prompt_tokens_total|llamacpp:prompt_tokens_total\"}[$__range]) keep_metric_names)) or on() vector(-1)",
               "legendFormat": "Prompt reuse",
               "instant": true,
               "range": false
@@ -6729,7 +6721,7 @@
                 "uid": "vm"
               },
               "refId": "B",
-              "expr": "(sum(increase({__name__=~\"qwengine:e2e_request_latency_seconds_count|vllm:e2e_request_latency_seconds_count|sglang:e2e_request_latency_seconds_count\"}[$__range]) keep_metric_names)) or on() vector(-1)",
+              "expr": "(sum(increase({__name__=~\"qwengine:e2e_request_latency_seconds_count|muse:e2e_request_latency_seconds_count|vllm:e2e_request_latency_seconds_count|sglang:e2e_request_latency_seconds_count\"}[$__range]) keep_metric_names)) or on() vector(-1)",
               "legendFormat": "Answers finished",
               "instant": true,
               "range": false
@@ -6757,7 +6749,18 @@
           },
           "fieldConfig": {
             "defaults": {
-              "mappings": [],
+              "mappings": [
+                {
+                  "type": "value",
+                  "options": {
+                    "-1": {
+                      "text": "–",
+                      "color": "#898781",
+                      "index": 0
+                    }
+                  }
+                }
+              ],
               "thresholds": {
                 "mode": "absolute",
                 "steps": [
@@ -6787,21 +6790,6 @@
                   {
                     "id": "decimals",
                     "value": 1
-                  },
-                  {
-                    "id": "mappings",
-                    "value": [
-                      {
-                        "type": "value",
-                        "options": {
-                          "-1": {
-                            "text": "–",
-                            "color": "#898781",
-                            "index": 0
-                          }
-                        }
-                      }
-                    ]
                   }
                 ]
               },
@@ -6818,21 +6806,6 @@
                   {
                     "id": "decimals",
                     "value": 0
-                  },
-                  {
-                    "id": "mappings",
-                    "value": [
-                      {
-                        "type": "value",
-                        "options": {
-                          "-1": {
-                            "text": "–",
-                            "color": "#898781",
-                            "index": 0
-                          }
-                        }
-                      }
-                    ]
                   }
                 ]
               }
@@ -7472,7 +7445,7 @@
                 "type": "prometheus",
                 "uid": "vm"
               },
-              "expr": "sum(rate({__name__=~\"qwengine:generation_tokens_total|vllm:generation_tokens_total|sglang:generation_tokens_total|llamacpp:tokens_predicted_total|llamacpp_tokens_predicted_total\"}[$__rate_interval]) keep_metric_names)",
+              "expr": "sum(rate({__name__=~\"qwengine:generation_tokens_total|muse:generation_tokens_total|vllm:generation_tokens_total|sglang:generation_tokens_total|llamacpp:tokens_predicted_total|llamacpp_tokens_predicted_total\"}[$__rate_interval]) keep_metric_names)",
               "legendFormat": "generation",
               "instant": false,
               "range": true,
@@ -7599,7 +7572,7 @@
                 "type": "prometheus",
                 "uid": "vm"
               },
-              "expr": "sum(rate({__name__=~\"qwengine:prompt_tokens_by_source_total|vllm:prompt_tokens_by_source_total|sglang:uncached_prompt_tokens_histogram_sum|llamacpp:prompt_tokens_total|llamacpp_prompt_tokens_total\",source=~\"local_compute|\"}[$__rate_interval]) keep_metric_names)",
+              "expr": "sum(rate({__name__=~\"qwengine:prompt_tokens_by_source_total|muse:prompt_tokens_by_source_total|vllm:prompt_tokens_by_source_total|sglang:uncached_prompt_tokens_histogram_sum|llamacpp:prompt_tokens_total|llamacpp_prompt_tokens_total\",source=~\"local_compute|\"}[$__rate_interval]) keep_metric_names)",
               "legendFormat": "prompt",
               "instant": false,
               "range": true,
@@ -7641,7 +7614,7 @@
           "id": 8,
           "type": "timeseries",
           "title": "Response time",
-          "description": "How long the first word and the full answer take: half of the requests were faster. Slow: 95 of 100 were faster. Gaps mean no requests, or an engine that does not report it (llama.cpp).",
+          "description": "How long the first word and the full answer take: half of the requests were faster. Slow: 95 of 100 were faster. Gaps mean no requests, or an engine that does not report it (llama.cpp). Muse does not report the first word, and leaves out the time a request waited for its turn.",
           "gridPos": {
             "x": 16,
             "y": 47,
@@ -7720,8 +7693,8 @@
             "overrides": [
               {
                 "matcher": {
-                  "id": "byName",
-                  "options": "first word"
+                  "id": "byRegexp",
+                  "options": "^first word.*$"
                 },
                 "properties": [
                   {
@@ -7735,23 +7708,8 @@
               },
               {
                 "matcher": {
-                  "id": "byName",
-                  "options": "first word, slow"
-                },
-                "properties": [
-                  {
-                    "id": "color",
-                    "value": {
-                      "mode": "fixed",
-                      "fixedColor": "#3987e5"
-                    }
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "full answer"
+                  "id": "byRegexp",
+                  "options": "^full answer.*$"
                 },
                 "properties": [
                   {
@@ -7765,41 +7723,8 @@
               },
               {
                 "matcher": {
-                  "id": "byName",
-                  "options": "full answer, slow"
-                },
-                "properties": [
-                  {
-                    "id": "color",
-                    "value": {
-                      "mode": "fixed",
-                      "fixedColor": "#d55181"
-                    }
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "first word, slow"
-                },
-                "properties": [
-                  {
-                    "id": "custom.lineStyle",
-                    "value": {
-                      "fill": "dash",
-                      "dash": [
-                        8,
-                        4
-                      ]
-                    }
-                  }
-                ]
-              },
-              {
-                "matcher": {
-                  "id": "byName",
-                  "options": "full answer, slow"
+                  "id": "byRegexp",
+                  "options": "^.*slow$"
                 },
                 "properties": [
                   {
@@ -7857,7 +7782,7 @@
                 "type": "prometheus",
                 "uid": "vm"
               },
-              "expr": "max(histogram_quantile(0.5, sum by (eng, le)(label_replace(rate({__name__=~\"qwengine:e2e_request_latency_seconds_bucket|vllm:e2e_request_latency_seconds_bucket|sglang:e2e_request_latency_seconds_bucket\"}[$__rate_interval]) keep_metric_names, \"eng\", \"$1\", \"__name__\", \"([a-z]+):.*\"))))",
+              "expr": "max(histogram_quantile(0.5, sum by (eng, le)(label_replace(rate({__name__=~\"qwengine:e2e_request_latency_seconds_bucket|muse:e2e_request_latency_seconds_bucket|vllm:e2e_request_latency_seconds_bucket|sglang:e2e_request_latency_seconds_bucket\"}[$__rate_interval]) keep_metric_names, \"eng\", \"$1\", \"__name__\", \"([a-z]+):.*\"))))",
               "legendFormat": "full answer",
               "instant": false,
               "range": true,
@@ -7868,7 +7793,7 @@
                 "type": "prometheus",
                 "uid": "vm"
               },
-              "expr": "max(histogram_quantile(0.95, sum by (eng, le)(label_replace(rate({__name__=~\"qwengine:e2e_request_latency_seconds_bucket|vllm:e2e_request_latency_seconds_bucket|sglang:e2e_request_latency_seconds_bucket\"}[$__rate_interval]) keep_metric_names, \"eng\", \"$1\", \"__name__\", \"([a-z]+):.*\"))))",
+              "expr": "max(histogram_quantile(0.95, sum by (eng, le)(label_replace(rate({__name__=~\"qwengine:e2e_request_latency_seconds_bucket|muse:e2e_request_latency_seconds_bucket|vllm:e2e_request_latency_seconds_bucket|sglang:e2e_request_latency_seconds_bucket\"}[$__rate_interval]) keep_metric_names, \"eng\", \"$1\", \"__name__\", \"([a-z]+):.*\"))))",
               "legendFormat": "full answer, slow",
               "instant": false,
               "range": true,
@@ -7942,7 +7867,7 @@
                 "uid": "vm"
               },
               "refId": "A",
-              "expr": "label_map(label_set((max by (lane)((last_over_time(aiobs_lane_up[20m] @ now()) or (last_over_time(aiobs_lane_up[30d] @ now()) * 0))) or label_set(max((last_over_time(up{job=\"gpu\"}[2m] @ now()) or (last_over_time(up{job=\"gpu\"}[30d] @ now()) * 0))),\"lane\",\"gpu\") or label_set(max((last_over_time(up{job=\"llm\"}[2m] @ now()) or (last_over_time(up{job=\"llm\"}[30d] @ now()) * 0))) + 2,\"lane\",\"llm\")),\"part\",\"status\") or label_set((max by (lane)(now() - last_over_time(aiobs_lane_last_success_timestamp[30d] @ now())) or label_set(now() - max(tlast_over_time(nvidia_smi_power_draw_watts[30d] @ now())),\"lane\",\"gpu\") or label_set(now() - max(tlast_over_time({__name__=~\"vllm:num_requests_running|sglang:num_running_reqs|llamacpp:requests_processing|qwengine:num_requests_running\"}[30d] @ now())),\"lane\",\"llm\")),\"part\",\"seen\"),\"lane\",\"usage\",\"Tokens and value\",\"client-speed\",\"Client speeds\",\"codex-speed\",\"Codex speeds\",\"codex-limits\",\"Codex limits\",\"grok-plan\",\"Grok bots plan\",\"openrouter\",\"OpenRouter bill\",\"tokscale\",\"Token cross-check\",\"gpu\",\"GPU box\",\"llm\",\"Local AI server\")",
+              "expr": "label_map(label_set((max by (lane)((last_over_time(aiobs_lane_up[20m] @ now()) or (last_over_time(aiobs_lane_up[30d] @ now()) * 0))) or label_set(max((last_over_time(up{job=\"gpu\"}[2m] @ now()) or (last_over_time(up{job=\"gpu\"}[30d] @ now()) * 0))),\"lane\",\"gpu\") or label_set(max((last_over_time(up{job=\"llm\"}[2m] @ now()) or (last_over_time(up{job=\"llm\"}[30d] @ now()) * 0))) + 2,\"lane\",\"llm\")),\"part\",\"status\") or label_set((max by (lane)(now() - last_over_time(aiobs_lane_last_success_timestamp[30d] @ now())) or label_set(now() - max(tlast_over_time(nvidia_smi_power_draw_watts[30d] @ now())),\"lane\",\"gpu\") or label_set(now() - max(tlast_over_time({__name__=~\"vllm:num_requests_running|sglang:num_running_reqs|llamacpp:requests_processing|qwengine:num_requests_running|muse:engine_info\"}[30d] @ now())),\"lane\",\"llm\")),\"part\",\"seen\"),\"lane\",\"usage\",\"Tokens and value\",\"client-speed\",\"Client speeds\",\"codex-speed\",\"Codex speeds\",\"codex-limits\",\"Codex limits\",\"grok-plan\",\"Grok bots plan\",\"openrouter\",\"OpenRouter bill\",\"tokscale\",\"Token cross-check\",\"gpu\",\"GPU box\",\"llm\",\"Local AI server\")",
               "legendFormat": "",
               "instant": true,
               "range": false
@@ -8244,7 +8169,7 @@
                 "uid": "vm"
               },
               "refId": "A",
-              "expr": "(max(max_over_time(qwengine:num_requests_running[$__interval])) * 0 + 7) or (max(max_over_time(vllm:num_requests_running[$__interval])) * 0 + 6) or (max(max_over_time(sglang:num_running_reqs[$__interval])) * 0 + 5) or (max(max_over_time(llamacpp:requests_processing[$__interval])) * 0 + 4)",
+              "expr": "(max(max_over_time(muse:engine_info[$__interval])) * 0 + 8) or (max(max_over_time(qwengine:num_requests_running[$__interval])) * 0 + 7) or (max(max_over_time(vllm:num_requests_running[$__interval])) * 0 + 6) or (max(max_over_time(sglang:num_running_reqs[$__interval])) * 0 + 5) or (max(max_over_time(llamacpp:requests_processing[$__interval])) * 0 + 4)",
               "legendFormat": "AI engine",
               "instant": false,
               "range": true
@@ -8356,6 +8281,11 @@
                       "text": "Qwengine",
                       "color": "#379582",
                       "index": 7
+                    },
+                    "8": {
+                      "text": "Muse",
+                      "color": "#8a56b0",
+                      "index": 8
                     }
                   }
                 }

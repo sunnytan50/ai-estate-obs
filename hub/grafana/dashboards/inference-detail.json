@@ -2,7 +2,7 @@
   "id": null,
   "uid": "aiobs-inference",
   "title": "Inference Detail",
-  "description": "The local AI server in depth, whichever engine it runs (vLLM, SGLang, Qwengine or llama.cpp): speed, load, response time, cache, request size and how requests ended. The cards at the top always show the present; the charts follow the picked period.",
+  "description": "The local AI server in depth, whichever engine it runs (vLLM, SGLang, Qwengine, Muse or llama.cpp): speed, load, response time, cache, request size and how requests ended. The cards at the top always show the present; the charts follow the picked period.",
   "tags": [
     "aiobs",
     "inference"
@@ -157,8 +157,8 @@
           "type": "prometheus",
           "uid": "vm"
         },
-        "definition": "query_result(count by (model_name)(last_over_time({__name__=~\"qwengine:num_requests_running|vllm:num_requests_running|sglang:num_running_reqs\",job=\"llm\",host=~\"$host\"}[30d])))",
-        "query": "query_result(count by (model_name)(last_over_time({__name__=~\"qwengine:num_requests_running|vllm:num_requests_running|sglang:num_running_reqs\",job=\"llm\",host=~\"$host\"}[30d])))",
+        "definition": "query_result(count by (model_name)(last_over_time({__name__=~\"qwengine:num_requests_running|muse:engine_info|vllm:num_requests_running|sglang:num_running_reqs\",job=\"llm\",host=~\"$host\"}[30d])))",
+        "query": "query_result(count by (model_name)(last_over_time({__name__=~\"qwengine:num_requests_running|muse:engine_info|vllm:num_requests_running|sglang:num_running_reqs\",job=\"llm\",host=~\"$host\"}[30d])))",
         "regex": "/model_name=\"([^\"]+)\"/",
         "refresh": 1,
         "sort": 1,
@@ -287,6 +287,21 @@
                 }
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "F"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#8a56b0"
+                }
+              }
+            ]
           }
         ]
       },
@@ -359,7 +374,18 @@
             "type": "prometheus",
             "uid": "vm"
           },
-          "expr": "vector(0) unless on() max(last_over_time({__name__=~\"vllm:num_requests_running|sglang:num_running_reqs|llamacpp:requests_processing|qwengine:num_requests_running\",job=\"llm\",host=~\"$host\"}[2m] @ now()))",
+          "expr": "label_transform(max by (model_name)(last_over_time(muse:engine_info{job=\"llm\",host=~\"$host\"}[2m] @ now())),\"model_name\",\"-\",\"‑\")",
+          "legendFormat": "Muse · {{model_name}}",
+          "instant": true,
+          "range": false,
+          "refId": "F"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "vm"
+          },
+          "expr": "vector(0) unless on() max(last_over_time({__name__=~\"vllm:num_requests_running|sglang:num_running_reqs|llamacpp:requests_processing|qwengine:num_requests_running|muse:engine_info\",job=\"llm\",host=~\"$host\"}[2m] @ now()))",
           "legendFormat": "Not reported",
           "instant": true,
           "range": false,
@@ -517,7 +543,7 @@
             "type": "prometheus",
             "uid": "vm"
           },
-          "expr": "sum(rate({__name__=~\"qwengine:generation_tokens_total|vllm:generation_tokens_total|sglang:generation_tokens_total|llamacpp:tokens_predicted_total|llamacpp_tokens_predicted_total\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[1m] @ now()) keep_metric_names) or on() vector(-1)",
+          "expr": "sum(rate({__name__=~\"qwengine:generation_tokens_total|muse:generation_tokens_total|vllm:generation_tokens_total|sglang:generation_tokens_total|llamacpp:tokens_predicted_total|llamacpp_tokens_predicted_total\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[1m] @ now()) keep_metric_names) or on() vector(-1)",
           "legendFormat": "Writing speed",
           "instant": true,
           "range": false,
@@ -719,7 +745,7 @@
             "type": "prometheus",
             "uid": "vm"
           },
-          "expr": "sum(increase({__name__=~\"qwengine:e2e_request_latency_seconds_count|vllm:e2e_request_latency_seconds_count|sglang:e2e_request_latency_seconds_count\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[1d] offset -1d @ (floor((now() + 14400) / 86400) * 86400 - 14400)) keep_metric_names) or on() vector(-1)",
+          "expr": "sum(increase({__name__=~\"qwengine:e2e_request_latency_seconds_count|muse:e2e_request_latency_seconds_count|vllm:e2e_request_latency_seconds_count|sglang:e2e_request_latency_seconds_count\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[1d] offset -1d @ (floor((now() + 14400) / 86400) * 86400 - 14400)) keep_metric_names) or on() vector(-1)",
           "legendFormat": "Done today",
           "instant": true,
           "range": false,
@@ -829,7 +855,7 @@
             "type": "prometheus",
             "uid": "vm"
           },
-          "expr": "sum(rate({__name__=~\"qwengine:generation_tokens_total|vllm:generation_tokens_total|sglang:generation_tokens_total|llamacpp:tokens_predicted_total|llamacpp_tokens_predicted_total\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__rate_interval]) keep_metric_names)",
+          "expr": "sum(rate({__name__=~\"qwengine:generation_tokens_total|muse:generation_tokens_total|vllm:generation_tokens_total|sglang:generation_tokens_total|llamacpp:tokens_predicted_total|llamacpp_tokens_predicted_total\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__rate_interval]) keep_metric_names)",
           "legendFormat": "written",
           "instant": false,
           "range": true,
@@ -986,7 +1012,7 @@
             "type": "prometheus",
             "uid": "vm"
           },
-          "expr": "sum(rate({__name__=~\"qwengine:prompt_tokens_by_source_total|vllm:prompt_tokens_by_source_total|sglang:uncached_prompt_tokens_histogram_sum|llamacpp:prompt_tokens_total|llamacpp_prompt_tokens_total\",job=\"llm\",host=~\"$host\",model_name=~\"$model\",source=~\"local_compute|\"}[$__rate_interval]) keep_metric_names)",
+          "expr": "sum(rate({__name__=~\"qwengine:prompt_tokens_by_source_total|muse:prompt_tokens_by_source_total|vllm:prompt_tokens_by_source_total|sglang:uncached_prompt_tokens_histogram_sum|llamacpp:prompt_tokens_total|llamacpp_prompt_tokens_total\",job=\"llm\",host=~\"$host\",model_name=~\"$model\",source=~\"local_compute|\"}[$__rate_interval]) keep_metric_names)",
           "legendFormat": "read",
           "instant": false,
           "range": true,
@@ -997,7 +1023,7 @@
             "type": "prometheus",
             "uid": "vm"
           },
-          "expr": "sum(rate({__name__=~\"qwengine:prompt_tokens_by_source_total|vllm:prompt_tokens_by_source_total|sglang:cached_tokens_total|llamacpp:prompt_tokens_cached_total\",job=\"llm\",host=~\"$host\",model_name=~\"$model\",source=~\"local_cache_hit|\"}[$__rate_interval]) keep_metric_names)",
+          "expr": "sum(rate({__name__=~\"qwengine:prompt_tokens_by_source_total|muse:prompt_tokens_by_source_total|vllm:prompt_tokens_by_source_total|sglang:cached_tokens_total|llamacpp:prompt_tokens_cached_total\",job=\"llm\",host=~\"$host\",model_name=~\"$model\",source=~\"local_cache_hit|\"}[$__rate_interval]) keep_metric_names)",
           "legendFormat": "reused",
           "instant": false,
           "range": true,
@@ -1039,7 +1065,7 @@
       "id": 4,
       "type": "timeseries",
       "title": "Requests at once",
-      "description": "Requests being answered and waiting, the highest number at each point. A queue that stays means the engine is full.",
+      "description": "Requests being answered and waiting, the highest number at each point. A queue that stays means the engine is full. Muse does not report either.",
       "gridPos": {
         "h": 8,
         "w": 8,
@@ -1576,7 +1602,7 @@
       "id": 8,
       "type": "timeseries",
       "title": "Full answer",
-      "description": "How long until the last word of the answer. Typical: half of the requests were faster. Slow: 95 of 100 were faster. Gaps mean no requests, or an engine that does not report it.",
+      "description": "How long until the last word of the answer. Typical: half of the requests were faster. Slow: 95 of 100 were faster. Gaps mean no requests, or an engine that does not report it. Muse leaves out the time a request waited for its turn.",
       "gridPos": {
         "h": 8,
         "w": 6,
@@ -1679,7 +1705,7 @@
             "type": "prometheus",
             "uid": "vm"
           },
-          "expr": "max(histogram_quantile(0.5, sum by (eng, le)(label_replace(rate({__name__=~\"qwengine:e2e_request_latency_seconds_bucket|vllm:e2e_request_latency_seconds_bucket|sglang:e2e_request_latency_seconds_bucket\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__rate_interval]) keep_metric_names, \"eng\", \"$1\", \"__name__\", \"([a-z]+):.*\"))))",
+          "expr": "max(histogram_quantile(0.5, sum by (eng, le)(label_replace(rate({__name__=~\"qwengine:e2e_request_latency_seconds_bucket|muse:e2e_request_latency_seconds_bucket|vllm:e2e_request_latency_seconds_bucket|sglang:e2e_request_latency_seconds_bucket\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__rate_interval]) keep_metric_names, \"eng\", \"$1\", \"__name__\", \"([a-z]+):.*\"))))",
           "legendFormat": "typical",
           "instant": false,
           "range": true,
@@ -1690,7 +1716,7 @@
             "type": "prometheus",
             "uid": "vm"
           },
-          "expr": "max(histogram_quantile(0.95, sum by (eng, le)(label_replace(rate({__name__=~\"qwengine:e2e_request_latency_seconds_bucket|vllm:e2e_request_latency_seconds_bucket|sglang:e2e_request_latency_seconds_bucket\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__rate_interval]) keep_metric_names, \"eng\", \"$1\", \"__name__\", \"([a-z]+):.*\"))))",
+          "expr": "max(histogram_quantile(0.95, sum by (eng, le)(label_replace(rate({__name__=~\"qwengine:e2e_request_latency_seconds_bucket|muse:e2e_request_latency_seconds_bucket|vllm:e2e_request_latency_seconds_bucket|sglang:e2e_request_latency_seconds_bucket\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__rate_interval]) keep_metric_names, \"eng\", \"$1\", \"__name__\", \"([a-z]+):.*\"))))",
           "legendFormat": "slow",
           "instant": false,
           "range": true,
@@ -2117,7 +2143,7 @@
             "type": "prometheus",
             "uid": "vm"
           },
-          "expr": "sum(increase({__name__=~\"qwengine:prefix_cache_hits_total|vllm:prefix_cache_hits_total|sglang:cached_tokens_total|llamacpp:prompt_tokens_cached_total\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__interval]) keep_metric_names) / sum(increase({__name__=~\"qwengine:prefix_cache_queries_total|vllm:prefix_cache_queries_total|sglang:prompt_tokens_total|llamacpp:prompt_tokens_total|llamacpp:prompt_tokens_cached_total\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__interval]) keep_metric_names)",
+          "expr": "sum(increase({__name__=~\"qwengine:prefix_cache_hits_total|muse:prefix_cache_hits_total|vllm:prefix_cache_hits_total|sglang:cached_tokens_total|llamacpp:prompt_tokens_cached_total\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__interval]) keep_metric_names) / sum(increase({__name__=~\"qwengine:prefix_cache_queries_total|muse:prefix_cache_queries_total|vllm:prefix_cache_queries_total|sglang:prompt_tokens_total|llamacpp:prompt_tokens_total|llamacpp:prompt_tokens_cached_total\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__interval]) keep_metric_names)",
           "legendFormat": "reused",
           "instant": false,
           "range": true,
@@ -2342,7 +2368,7 @@
             "type": "prometheus",
             "uid": "vm"
           },
-          "expr": "max(histogram_quantile(0.5, sum by (eng, le)(label_replace(rate({__name__=~\"qwengine:request_prompt_tokens_bucket|vllm:request_prompt_tokens_bucket|sglang:prompt_tokens_histogram_bucket\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__rate_interval]) keep_metric_names, \"eng\", \"$1\", \"__name__\", \"([a-z]+):.*\"))))",
+          "expr": "max(histogram_quantile(0.5, sum by (eng, le)(label_replace(rate({__name__=~\"qwengine:request_prompt_tokens_bucket|muse:request_prompt_tokens_bucket|vllm:request_prompt_tokens_bucket|sglang:prompt_tokens_histogram_bucket\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__rate_interval]) keep_metric_names, \"eng\", \"$1\", \"__name__\", \"([a-z]+):.*\"))))",
           "legendFormat": "prompt, typical",
           "instant": false,
           "range": true,
@@ -2353,7 +2379,7 @@
             "type": "prometheus",
             "uid": "vm"
           },
-          "expr": "max(histogram_quantile(0.95, sum by (eng, le)(label_replace(rate({__name__=~\"qwengine:request_prompt_tokens_bucket|vllm:request_prompt_tokens_bucket|sglang:prompt_tokens_histogram_bucket\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__rate_interval]) keep_metric_names, \"eng\", \"$1\", \"__name__\", \"([a-z]+):.*\"))))",
+          "expr": "max(histogram_quantile(0.95, sum by (eng, le)(label_replace(rate({__name__=~\"qwengine:request_prompt_tokens_bucket|muse:request_prompt_tokens_bucket|vllm:request_prompt_tokens_bucket|sglang:prompt_tokens_histogram_bucket\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__rate_interval]) keep_metric_names, \"eng\", \"$1\", \"__name__\", \"([a-z]+):.*\"))))",
           "legendFormat": "prompt, large",
           "instant": false,
           "range": true,
@@ -2364,7 +2390,7 @@
             "type": "prometheus",
             "uid": "vm"
           },
-          "expr": "max(histogram_quantile(0.5, sum by (eng, le)(label_replace(rate({__name__=~\"qwengine:request_generation_tokens_bucket|vllm:request_generation_tokens_bucket|sglang:generation_tokens_histogram_bucket\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__rate_interval]) keep_metric_names, \"eng\", \"$1\", \"__name__\", \"([a-z]+):.*\"))))",
+          "expr": "max(histogram_quantile(0.5, sum by (eng, le)(label_replace(rate({__name__=~\"qwengine:request_generation_tokens_bucket|muse:request_generation_tokens_bucket|vllm:request_generation_tokens_bucket|sglang:generation_tokens_histogram_bucket\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__rate_interval]) keep_metric_names, \"eng\", \"$1\", \"__name__\", \"([a-z]+):.*\"))))",
           "legendFormat": "answer, typical",
           "instant": false,
           "range": true,
@@ -2375,7 +2401,7 @@
             "type": "prometheus",
             "uid": "vm"
           },
-          "expr": "max(histogram_quantile(0.95, sum by (eng, le)(label_replace(rate({__name__=~\"qwengine:request_generation_tokens_bucket|vllm:request_generation_tokens_bucket|sglang:generation_tokens_histogram_bucket\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__rate_interval]) keep_metric_names, \"eng\", \"$1\", \"__name__\", \"([a-z]+):.*\"))))",
+          "expr": "max(histogram_quantile(0.95, sum by (eng, le)(label_replace(rate({__name__=~\"qwengine:request_generation_tokens_bucket|muse:request_generation_tokens_bucket|vllm:request_generation_tokens_bucket|sglang:generation_tokens_histogram_bucket\",job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__rate_interval]) keep_metric_names, \"eng\", \"$1\", \"__name__\", \"([a-z]+):.*\"))))",
           "legendFormat": "answer, large",
           "instant": false,
           "range": true,
@@ -2430,7 +2456,7 @@
       "id": 15,
       "type": "timeseries",
       "title": "How requests ended",
-      "description": "Requests per bar: completed, cut off at the length limit, stopped by the client, or failed. llama.cpp does not report it.",
+      "description": "Requests per bar: completed, cut off at the length limit, stopped by the client, or failed. llama.cpp does not report it. Muse leaves out requests that the client stopped or that it refused at once.",
       "gridPos": {
         "h": 10,
         "w": 12,
@@ -2649,6 +2675,63 @@
                 }
               }
             ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "stop (Muse)"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "completed (Muse)"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#898781"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "length (Muse)"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "cut off at the limit (Muse)"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#a87900"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "error (Muse)"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "failed (Muse)"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "#d03b3b"
+                }
+              }
+            ]
           }
         ]
       },
@@ -2720,6 +2803,17 @@
           "instant": false,
           "range": true,
           "refId": "E"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "vm"
+          },
+          "expr": "sum by (finished_reason)(increase(muse:request_success_total{job=\"llm\",host=~\"$host\",model_name=~\"$model\"}[$__interval])) > 0",
+          "legendFormat": "{{finished_reason}} (Muse)",
+          "instant": false,
+          "range": true,
+          "refId": "F"
         },
         {
           "datasource": {
@@ -2803,6 +2897,11 @@
                 "5": {
                   "text": "nothing",
                   "color": "rgba(137, 135, 129, 0.35)",
+                  "index": 5
+                },
+                "6": {
+                  "text": "Muse",
+                  "color": "#8a56b0",
                   "index": 4
                 }
               }
@@ -2897,7 +2996,18 @@
             "type": "prometheus",
             "uid": "vm"
           },
-          "expr": "vector(5) unless on() max(max_over_time({__name__=~\"vllm:num_requests_running|sglang:num_running_reqs|llamacpp:requests_processing|qwengine:num_requests_running\",job=\"llm\",host=~\"$host\"}[$__interval]))",
+          "expr": "label_transform(max by (model_name)(max_over_time(muse:engine_info{job=\"llm\",host=~\"$host\"}[$__interval])) * 0 + 6, \"model_name\", \"^.*/|-nvfp4$\", \"\")",
+          "legendFormat": "{{model_name}}",
+          "instant": false,
+          "range": true,
+          "refId": "F"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "vm"
+          },
+          "expr": "vector(5) unless on() max(max_over_time({__name__=~\"vllm:num_requests_running|sglang:num_running_reqs|llamacpp:requests_processing|qwengine:num_requests_running|muse:engine_info\",job=\"llm\",host=~\"$host\"}[$__interval]))",
           "legendFormat": "Nothing",
           "instant": false,
           "range": true,

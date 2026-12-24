@@ -61,6 +61,27 @@ class CodexSpeedSplitTests(unittest.TestCase):
         self.assertNotIn((FALLBACK, "codex", model, ""), entries)
         self.assertEqual(day_entries(doc, {}, {})[DAY][FALLBACK, "codex", model, ""], 123)
 
+    def setting(self, tier):
+        return {"type": "event_msg", "timestamp": WHEN, "payload": {"type": "thread_settings_applied",
+                "thread_id": "thread", "thread_settings": {"model": "gpt-6-astra", "service_tier": tier}}}
+
+    def test_a_forked_session_is_looked_up_under_its_own_id(self):
+        path = self.rollout([{"type": "session_meta", "payload": {"id": "parent"}}, context(), usage()])
+        split = speed_tokens([path], {"thread/turn": [[TS - 1, "gpt-6-astra", "fast", "subscription"]]})
+        self.assertEqual({speed for (_day, _model, _kind, speed) in split}, {"fast"})
+
+    def test_the_sessions_own_setting_fills_in_what_the_log_missed(self):
+        split = speed_tokens([self.rollout([self.setting("ultrafast"), context(), usage()])], {})
+        self.assertEqual({speed for (_day, _model, _kind, speed) in split}, {"ultrafast"})
+
+    def test_a_request_of_the_last_two_minutes_waits_for_the_log(self):
+        # Its value may only rise when the log arrives: Standard first, never Fast first.
+        path = self.rollout([self.setting("priority"), context(), usage()])
+        for seconds, speed in ((60, "unknown"), (180, "fast")):
+            with self.subTest(seconds=seconds):
+                split = speed_tokens([path], {}, now_ms=int((TS + seconds) * 1000))
+                self.assertEqual({key[3] for key in split}, {speed})
+
     def test_missing_metadata_is_unknown(self):
         split = speed_tokens([self.rollout([context(), usage()])], {})
         self.assertEqual(split[(DAY, "gpt-6-astra", "input", "unknown")], 60)

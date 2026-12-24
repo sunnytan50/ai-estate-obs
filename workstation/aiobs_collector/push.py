@@ -1,9 +1,9 @@
 """Push collector samples to VictoriaMetrics.
 
 Stdlib only (urllib). POSTs the Prometheus text exposition for a batch of
-`Sample`s to VictoriaMetrics's `/api/v1/import/prometheus` endpoint, which is
-idempotent on identical series+timestamp -- that idempotency is what makes
-`--backfill` (Task 11's `__main__.py`) safe to replay.
+`Sample`s to VictoriaMetrics's `/api/v1/import/prometheus` endpoint. It keeps the
+higher of two values at one series+timestamp, so the same points can be sent again,
+but a higher value for a past day stays for good (`filter_for_push` in `__main__.py`).
 """
 
 import urllib.error

@@ -40,8 +40,8 @@ FALLBACK = "aiobs_list_value_fallback_usd_total"
 TOKENS = "aiobs_usage_tokens_total"
 OR_COST = "aiobs_cost_usd_total"
 OR_TOKENS = "aiobs_tokens_total"
-SPEED = "aiobs_codex_speed_tokens_total"
-SPEED_VALUE = "aiobs_codex_speed_value_usd_total"
+SPEED = "aiobs_codex_speed_tokens_v2_total"
+SPEED_VALUE = "aiobs_codex_speed_value_usd_v2_total"
 CLIENT_SPEED_VALUE = "aiobs_client_speed_value_usd_total"
 LIMIT = "aiobs_codex_limit_used_ratio"
 RESETS = "aiobs_codex_limit_resets_at_seconds"
@@ -261,7 +261,7 @@ Dubai.
 Droid keeps one total per session. One that runs past midnight falls on a single day, and one with several models is
 booked under one of them.
 
-**Codex speeds** come from a separate record. Where that is more than 5% off a model's tokens, as in most of November
+**Codex speeds** come from Codex's session files. Where those are more than 5% off a model's tokens, as on 17 November
 2026, the speeds read n/a.
 """,
 }
@@ -291,10 +291,9 @@ def client_speed_split(sel):
 def codex_speed_split(sel, weight=SPEED_VALUE, amount=VALUE):
     """`amount` per Codex model and speed. A model whose speeds are not on record appears with "none".
 
-    The speed feed only gives the proportions: it reads Codex's own session files and counts a session again when
-    Codex reopens it, so on some days its tokens are far from the usage feed's. A model's speeds therefore count only
-    when the two feeds agree on its tokens to within 5% for the period. Checked on 23 Dec 2026 against the session
-    files, 4,648 models and periods: 62 shares were off by more than 3 points, against 1,964 without this rule.
+    The speed feed only gives the proportions, and only when the two feeds agree on a model's tokens to within 5% for
+    the period: it reads Codex's own session files, and some were deleted before their day was closed. Of the 186
+    models and days up to 22 Dec 2026 this leaves out four, three of them on 17 Nov.
     """
     agree = f"(abs({period(SPEED, sel, 'model')} / on(model) {period(TOKENS, sel, 'model')} - 1) < 0.05)"
     # A model that only has "unknown" in the speed feed is not on record either.

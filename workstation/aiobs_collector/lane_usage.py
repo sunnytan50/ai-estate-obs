@@ -22,8 +22,10 @@ from datetime import date as Date, datetime, timedelta
 from pathlib import Path
 
 from aiobs_collector.claude_usage import KINDS, parse_claude_usage, transcript_paths
+from aiobs_collector.codex_sessions import session_files
 from aiobs_collector.codex_usage import speed_tokens
 from aiobs_collector.core import Sample
+from aiobs_collector.day_ledger import FREEZE_AFTER_DAYS, LEDGER_VERSION, dump_ledger, load_ledger
 from aiobs_collector.lane_codex_speed import _cached_modes, read_modes
 from aiobs_collector.lane_tokscale import _end_of_day_local_ms, _local_date_str, _map_provider, tokscale_graph
 from aiobs_collector.prices import normalize_model, rate_for, value_usd
@@ -32,8 +34,6 @@ TOKENS = "aiobs_usage_tokens_total"
 VALUE = "aiobs_list_value_usd_total"
 FALLBACK = "aiobs_list_value_fallback_usd_total"
 USAGE_METRICS = frozenset({TOKENS, VALUE, FALLBACK})
-LEDGER_VERSION = 1
-FREEZE_AFTER_DAYS = 2
 EXCLUDED_PROVIDERS = frozenset({"hermes", "openrouter"})
 STATE_KEY = "lane:usage:data"
 
@@ -209,35 +209,6 @@ def check_claude_coverage(doc: dict, claude: dict, first_day, last_day: str) -> 
                                f"{tokens:,.0f} tokens for {day}; refusing to freeze that day")
 
 
-def load_ledger(data) -> dict:
-    """The frozen days from lane state. Anything unreadable, or another
-    LEDGER_VERSION, starts over (a rebuild from the sources)."""
-    empty = {"frozen_through": None, "days": {}}
-    if not isinstance(data, dict) or data.get("version") != LEDGER_VERSION:
-        return empty
-    through, raw_days = data.get("frozen_through"), data.get("days")
-    if not isinstance(through, str) or not isinstance(raw_days, dict):
-        return empty
-    days = {}
-    for day, rows in raw_days.items():
-        if not isinstance(day, str) or not isinstance(rows, list):
-            return empty
-        entry = {}
-        for row in rows:
-            if (not isinstance(row, list) or len(row) != 5 or not all(isinstance(x, str) for x in row[:4])
-                    or isinstance(row[4], bool) or not isinstance(row[4], (int, float))):
-                return empty
-            entry[tuple(row[:4])] = float(row[4])
-        days[day] = entry
-    return {"frozen_through": through, "days": days}
-
-
-def dump_ledger(frozen_through, days: dict) -> dict:
-    return {"version": LEDGER_VERSION, "frozen_through": frozen_through,
-            "days": {day: [[*key, value] for key, value in sorted(entry.items())]
-                     for day, entry in sorted(days.items())}}
-
-
 def cumulative_samples(days: dict, now_ms: int) -> list:
     """Sparse cumulative Samples in the tokscale lane's shape: a series gets a
     point only on days it moves, stamped 23:59:59.999 local (today: now_ms)."""
@@ -258,19 +229,6 @@ def cumulative_samples(days: dict, now_ms: int) -> list:
                 labels["kind"] = kind
             samples.append(Sample(metric, labels, running[key], ts_ms))
     return samples
-
-
-def _modified_since(folder: Path, since_ts):
-    if not folder.is_dir():
-        return []
-    paths = []
-    for path in folder.rglob("*.jsonl"):
-        try:
-            if since_ts is None or path.stat().st_mtime >= since_ts:
-                paths.append(path)
-        except OSError:
-            continue
-    return paths
 
 
 class UsageLane:
@@ -309,9 +267,7 @@ class UsageLane:
         cached = speed_state.get("modes") if isinstance(speed_state, dict) else None
         database = codex_root / "logs_2.sqlite"
         modes = read_modes(database, cached) if database.exists() else _cached_modes(cached)
-        rollouts = (_modified_since(codex_root / "sessions", since_ts)
-                    + _modified_since(codex_root / "archived_sessions", since_ts))
-        split = speed_tokens(rollouts, modes, since_date)
+        split = speed_tokens(session_files(codex_root, since_ts), modes, since_date, now_ms)
 
         fresh = day_entries(doc, claude, split, since_date)
         frozen = dict(ledger["days"])

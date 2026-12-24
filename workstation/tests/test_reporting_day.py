@@ -45,10 +45,9 @@ for day, tomorrow in [('2026-12-31','2027-01-01'),('2026-06-30','2026-07-01')]:
         import tempfile
         from datetime import datetime
         from aiobs_collector.codex_usage import speed_tokens
-        from aiobs_collector.lane_codex_speed import normalize_rollouts, TOKENS
+        from aiobs_collector.lane_codex_speed import TOKENS, cumulative_samples, day_entries
         from aiobs_collector.__main__ import filter_for_push, compute_push_state
         from aiobs_collector.lane_tokscale import _end_of_day_local_ms
-        from aiobs_collector.core import Sample
         model = "gpt-6.3-astra"
         def context(stamp, turn):
             return {"type": "turn_context", "timestamp": stamp, "payload": {"model": model, "turn_id": turn}}
@@ -67,16 +66,14 @@ for day, tomorrow in [('2026-12-31','2027-01-01'),('2026-06-30','2026-07-01')]:
             path = Path(root) / "rollout.jsonl"
             path.write_text("".join(json.dumps(r)+"\n" for r in records))
             split = speed_tokens([path], modes)
-            samples = normalize_rollouts([path], modes, now)
+            samples = cumulative_samples(day_entries([path], modes, now), now)
         self.assertEqual(split, {("2026-12-11", model, "input", "fast"): 30,
                                  ("2026-12-12", model, "input", "fast"): 120})
         by_time = {s.ts_ms: s.value for s in samples if s.metric == TOKENS}
         self.assertEqual(by_time[_end_of_day_local_ms("2026-12-11")], 30)
         yesterday = _end_of_day_local_ms("2026-12-12")
         self.assertEqual(by_time[yesterday], 150)
-        other = Sample(TOKENS, {"model": "gpt-6.2-astra"}, 10, yesterday)
-        state = compute_push_state(samples+[other], {}, now)
-        retry = filter_for_push(samples+[other], state, now, False)
-        self.assertNotIn(other, retry)
+        state = compute_push_state(samples, {}, now)
+        retry = filter_for_push(samples, state, now, False)
         self.assertTrue(any(s.metric == TOKENS and s.ts_ms == yesterday for s in retry))
         self.assertFalse(any(s.ts_ms < yesterday for s in retry))

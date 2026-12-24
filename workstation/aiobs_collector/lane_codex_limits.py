@@ -12,7 +12,7 @@ import time
 from pathlib import Path
 
 from aiobs_collector.core import Sample
-from aiobs_collector.lane_codex_speed import _timestamp
+from aiobs_collector.codex_sessions import _timestamp
 
 USED = "aiobs_codex_limit_used_ratio"
 RESETS = "aiobs_codex_limit_resets_at_seconds"

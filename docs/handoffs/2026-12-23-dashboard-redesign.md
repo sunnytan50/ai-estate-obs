@@ -64,7 +64,8 @@ The page therefore takes only shares from this counter, and only for a model who
 within 5% in the picked period (`codex_speed_split`). Checked on 4,648 model-and-period pairs: 62 shares were more
 than a point off, against 1,964 without the rule. Otherwise the shares read "n/a", and the dollars stand in a row
 "(n/a)" in "API value by speed". That is most Codex models in periods before December. The fix belongs in the
-collector and is not part of this change.
+collector and is not part of this change. (Done later the same day, and there was more to it than reopened sessions:
+see `2026-12-23-codex-speed-counter.md`.)
 
 ## The review
 

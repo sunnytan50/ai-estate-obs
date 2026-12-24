@@ -109,10 +109,10 @@ class LatestRawBySeriesTests(unittest.TestCase):
 
     def test_cumulative_metric_set_includes_codex_speed_counters(self):
         self.assertEqual(set(CUMULATIVE_METRICS), {
-            "aiobs_tokens_total", "aiobs_cost_usd_total", "aiobs_codex_speed_tokens_total",
-            "aiobs_codex_allowance_estimate_total", "aiobs_codex_purchased_credits_estimate_total",
+            "aiobs_tokens_total", "aiobs_cost_usd_total", "aiobs_codex_speed_tokens_v2_total",
+            "aiobs_codex_allowance_estimate_v2_total", "aiobs_codex_purchased_credits_estimate_v2_total",
             "aiobs_usage_tokens_total", "aiobs_list_value_usd_total", "aiobs_list_value_fallback_usd_total",
-            "aiobs_codex_speed_value_usd_total",
+            "aiobs_codex_speed_value_usd_v2_total",
             "aiobs_client_speed_value_usd_total", "aiobs_client_speed_tokens_total",
         })
 

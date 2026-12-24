@@ -1,15 +1,14 @@
 import json
-import os
 import tempfile
 import unittest
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 
 from aiobs_collector.lane_tokscale import TokscaleLane, _end_of_day_local_ms, clear_tokscale_graph_cache
 from aiobs_collector.lane_usage import (
-    FALLBACK, LEDGER_VERSION, TOKENS, VALUE, UsageLane, _modified_since, cumulative_samples, day_entries,
+    FALLBACK, LEDGER_VERSION, TOKENS, VALUE, UsageLane, cumulative_samples, day_entries,
     dump_ledger, load_ledger,
 )
 
@@ -165,6 +164,25 @@ class UsageLaneTests(unittest.TestCase):
         self.assertEqual(self.value_at(samples, "2026-10-01"), [1.0])
         self.assertEqual(self.value_at(samples, "2026-10-04"), [6.0])
 
+    def test_codex_usage_is_priced_at_its_sessions_speed_once_the_log_had_its_time(self):
+        # An archived session, set to Fast, that Codex's log says nothing about.
+        folder = self.root / "codex" / "archived_sessions"
+        folder.mkdir()
+        for name, when in (("yesterday", self.NOW - 86400), ("a-minute-ago", self.NOW - 60)):
+            stamp = datetime.fromtimestamp(when, timezone.utc).isoformat()
+            (folder / f"{name}.jsonl").write_text("\n".join(json.dumps(r) for r in [
+                {"type": "session_meta", "payload": {"id": name}},
+                {"type": "event_msg", "timestamp": stamp, "payload": {
+                    "type": "thread_settings_applied", "thread_settings": {"service_tier": "priority"}}},
+                {"type": "turn_context", "timestamp": stamp, "payload": {"turn_id": name, "model": "gpt-6-astra"}},
+                {"type": "event_msg", "timestamp": stamp, "payload": {"type": "token_count", "info": {
+                    "total_token_usage": {"output_tokens": 1_000_000}}}}]) + "\n")
+        usage = [row("codex", "gpt-6-astra", output=1_000_000)]
+        _lane, samples = self.collect(doc(("2026-10-04", usage), ("2026-10-05", usage)), {})
+        # 1M output x $50, Fast 2x. The newest request counts at Standard until the log can have it:
+        # its value may still rise, never fall.
+        self.assertEqual([s.value for s in samples if s.metric == VALUE], [100.0, 150.0])
+
     def test_requires_a_pinned_tokscale_version(self):
         with self.assertRaises(RuntimeError):
             UsageLane().collect({}, {})
@@ -224,22 +242,6 @@ class SharedTokscaleRunTests(unittest.TestCase):
                 UsageLane().collect(cfg, {})
         self.assertEqual(run.call_count, 1)
 
-
-class ModifiedSinceTests(unittest.TestCase):
-    def test_keeps_rollouts_written_at_or_after_the_cutoff(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            folder = Path(tmp) / "sessions" / "2026" / "10"
-            folder.mkdir(parents=True)
-            old, new = folder / "old.jsonl", folder / "new.jsonl"
-            for path in (old, new, folder / "notes.txt"):
-                path.write_text("{}\n")
-            cutoff = datetime(2026, 10, 1).timestamp()
-            os.utime(old, (cutoff - 60, cutoff - 60))
-            os.utime(new, (cutoff, cutoff))
-            self.assertEqual([p.name for p in _modified_since(Path(tmp) / "sessions", cutoff)], ["new.jsonl"])
-            self.assertEqual(sorted(p.name for p in _modified_since(Path(tmp) / "sessions", None)),
-                             ["new.jsonl", "old.jsonl"])
-            self.assertEqual(_modified_since(Path(tmp) / "missing", cutoff), [])
 
 if __name__ == "__main__":
     unittest.main()

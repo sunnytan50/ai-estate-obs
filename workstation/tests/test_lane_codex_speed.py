@@ -1,5 +1,9 @@
+import hashlib
 import json
+import os
+import shutil
 import sqlite3
+import subprocess
 import tempfile
 import unittest
 from datetime import datetime, timezone
@@ -9,17 +13,29 @@ from unittest.mock import patch
 from aiobs_collector.core import run_lanes
 from aiobs_collector.__main__ import _build_lanes, _lane_for_sample
 from aiobs_collector.lane_codex_speed import (
-    TOKENS, ALLOWANCE, CREDITS, VALUE, CodexSpeedLane, normalize_rollouts, read_modes,
+    TOKENS, ALLOWANCE, CREDITS, VALUE, CodexSpeedLane, cumulative_samples, day_entries, read_modes,
 )
-from aiobs_collector.monotonic import apply_monotonic
+from aiobs_collector.monotonic import apply_monotonic, series_key
 
 NOW = int(datetime(2026, 10, 1, 12, tzinfo=timezone.utc).timestamp() * 1000)
 WHEN = "2026-09-29T12:00:00Z"
 TS = datetime.fromisoformat(WHEN.replace("Z", "+00:00")).timestamp()
 
 
+def normalize_rollouts(paths, modes, now_ms, **options):
+    """The lane without its ledger of closed days."""
+    return cumulative_samples(day_entries(paths, modes, now_ms, **options), now_ms)
+
+
 def context(turn="turn", model="gpt-6-astra"):
     return {"type": "turn_context", "payload": {"turn_id": turn, "model": model}}
+
+
+def setting(tier, timestamp=WHEN, model="gpt-6-astra"):
+    """What a session file records whenever the speed is set."""
+    return {"type": "event_msg", "timestamp": timestamp, "payload": {
+        "type": "thread_settings_applied", "thread_id": "thread",
+        "thread_settings": {"model": model, "service_tier": tier}}}
 
 
 def usage(input=100, cached=40, output=10, timestamp=WHEN):
@@ -135,6 +151,17 @@ class CodexSpeedTests(unittest.TestCase):
         expected = (((272001 - 40) * 2 + 40 * .10) * 2 + 10 * 10 * 1.5) / 1e6 * 3
         self.assertAlmostEqual(self.latest(s, VALUE, model="gpt-6.2-sol"), expected)
 
+    def test_the_long_context_price_follows_the_requests_own_prompt(self):
+        # The running total can jump by more than one request when a notification was missed.
+        event = usage(input=300000, cached=0, output=0)
+        event["payload"]["info"]["last_token_usage"]["input_tokens"] = 150000
+        s = normalize_rollouts([self.rollout([context(model="gpt-6.2-sol"), event])], {}, NOW)
+        self.assertAlmostEqual(self.latest(s, VALUE), 300000 * 2 / 1e6)
+
+    def test_a_request_stamped_after_this_run_waits_for_the_next(self):
+        p = self.rollout([context(), usage(timestamp="2026-10-02T12:00:00Z")])
+        self.assertEqual(normalize_rollouts([p], self.modes(), NOW), [])
+
     def test_sol_is_tracked_with_its_own_credit_rates(self):
         p = self.rollout([context(model="gpt-6.1-sol"), usage()])
         s = normalize_rollouts([p], self.modes("ultrafast", model="gpt-6.1-sol"), NOW)
@@ -181,6 +208,56 @@ class CodexSpeedTests(unittest.TestCase):
         s = normalize_rollouts([p], modes, NOW)
         self.assertEqual(self.latest(s, TOKENS, speed="standard"), 110)
         self.assertEqual(self.latest(s, TOKENS, speed="ultrafast"), 110)
+
+    def speeds(self, samples):
+        return {speed: total for speed in ("standard", "fast", "ultrafast", "unknown")
+                if (total := self.latest(samples, TOKENS, speed=speed))}
+
+    def test_a_forked_session_is_looked_up_under_its_own_id(self):
+        # A forked session repeats its parent's session_meta below its own; Codex logs its
+        # requests under its own id (206 of 206 such files, 2026-12-24).
+        p = self.rollout([{"type": "session_meta", "payload": {"id": "parent"}}, context(), usage()])
+        self.assertEqual(self.speeds(normalize_rollouts([p], self.modes("fast"), NOW)), {"fast": 110})
+
+    def test_the_sessions_own_setting_fills_in_what_the_log_missed(self):
+        for tier, speed in [("default", "standard"), ("standard", "standard"), ("priority", "fast"),
+                            ("ultrafast", "ultrafast"), ("future-tier", "unknown")]:
+            with self.subTest(tier=tier):
+                p = self.rollout([setting(tier), context(), usage()])
+                self.assertEqual(self.speeds(normalize_rollouts([p], {}, NOW)), {speed: 110})
+
+    def test_a_session_set_to_no_speed_runs_at_standard(self):
+        # Codex leaves the field out until a speed is chosen. Its log then says Standard: in all
+        # 1,062 requests that have both (2026-12-23).
+        left_out = setting(None)
+        del left_out["payload"]["thread_settings"]["service_tier"]
+        unreadable = setting(None)
+        unreadable["payload"]["thread_settings"] = "?"
+        for record, speed in [(left_out, "standard"), (setting(None), "standard"), (unreadable, "unknown")]:
+            with self.subTest(record=record["payload"]["thread_settings"]):
+                p = self.rollout([record, context(), usage()])
+                self.assertEqual(self.speeds(normalize_rollouts([p], {}, NOW)), {speed: 110})
+
+    def test_the_log_wins_over_the_sessions_setting(self):
+        p = self.rollout([setting("priority"), context(), usage()])
+        self.assertEqual(self.speeds(normalize_rollouts([p], self.modes("standard"), NOW)), {"standard": 110})
+
+    def test_a_setting_changed_mid_turn_counts_from_the_next_turn(self):
+        p = self.rollout([setting("priority"), context("one"), usage(), setting("default"),
+                          usage(200, 80, 20), context("one"), usage(300, 120, 30),
+                          context("two"), usage(400, 160, 40)])
+        self.assertEqual(self.speeds(normalize_rollouts([p], {}, NOW)), {"fast": 330, "standard": 110})
+
+    def test_a_turn_begun_without_a_setting_takes_the_first_one_that_follows(self):
+        p = self.rollout([context(), usage(), setting("ultrafast"), usage(200, 80, 20),
+                          setting("default"), usage(300, 120, 30)])
+        self.assertEqual(self.speeds(normalize_rollouts([p], {}, NOW)), {"unknown": 110, "ultrafast": 220})
+
+    def test_a_recent_request_waits_for_the_log_even_when_the_setting_is_known(self):
+        p = self.rollout([setting("priority"), context(), usage()])
+        early = normalize_rollouts([p], {}, int((TS + 60) * 1000), attributions={})
+        self.assertFalse(any(x.metric == TOKENS for x in early))
+        self.assertEqual(self.speeds(normalize_rollouts([p], {}, NOW, attributions={})), {"fast": 110})
 
     def test_missing_future_or_mismatched_metadata_is_unknown(self):
         p = self.rollout([context(), usage()])
@@ -275,24 +352,6 @@ class CodexSpeedTests(unittest.TestCase):
         self.assertEqual(read_modes(p, modes), modes)
         self.assertEqual(len(original), 1)
 
-    def test_v1_cache_migration_keeps_previously_unknown_usage_unknown(self):
-        p = self.rollout([context(), usage()])
-        sessions = self.root / "sessions"
-        sessions.mkdir()
-        p.rename(sessions / "a.jsonl")
-        body = ('run_sampling_request{turn_id=turn model=gpt-6-astra}: '
-                'auth_mode=Some(Chatgpt) tags_json={"service_tier":"ultrafast"}')
-        self.database([(1, int(TS - 1), 0, "thread", body)])
-        state = {"lane:codex-speed:data": {"modes": {}},
-                 "lane:codex-speed:last_success_ms": NOW - 1000}
-        lane = CodexSpeedLane()
-        with patch("aiobs_collector.lane_codex_speed.time.time", return_value=NOW / 1000):
-            samples = lane.collect({"AIOBS_CODEX_HOME": str(self.root)}, state)
-        self.assertEqual(self.latest(samples, TOKENS, speed="unknown"), 110)
-        self.assertEqual(self.latest(samples, ALLOWANCE), 0)
-        self.assertTrue(lane.state_data["attributions"])
-        self.assertNotIn("attributions", state["lane:codex-speed:data"])
-
     def test_corrupt_lane_cache_does_not_prevent_collection(self):
         sessions = self.root / "sessions"
         sessions.mkdir()
@@ -317,7 +376,7 @@ class CodexSpeedTests(unittest.TestCase):
         self.assertIsInstance(_build_lanes({"AIOBS_LANES": "codex-speed"})[0], CodexSpeedLane)
         p = self.rollout([context(), usage()])
         s = normalize_rollouts([p], self.modes(), NOW)
-        self.assertTrue(all(_lane_for_sample(x) == "codex-speed" for x in s))
+        self.assertTrue(all(_lane_for_sample(x) == "codex-speed-v2" for x in s))
         _, state = apply_monotonic(s, {})
         smaller = self.rollout([context(), usage(10, 4, 1)])
         shaped, _ = apply_monotonic(normalize_rollouts([smaller], self.modes(), NOW), state)
@@ -328,6 +387,150 @@ class CodexSpeedTests(unittest.TestCase):
         with open(p, "ab") as handle:
             handle.write('{"type": "event_msg", "payload": {"type": "agent_message", "message": "caf'.encode() + "é".encode()[:1])
         self.assertEqual(self.latest(normalize_rollouts([p], self.modes(), NOW), TOKENS), 110)
+
+
+class ClosedDaysTests(unittest.TestCase):
+    """A closed day stays as it was counted, whatever Codex later does to its session files."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        with sqlite3.connect(self.root / "logs_2.sqlite") as c:
+            c.execute("CREATE TABLE logs(id INTEGER, ts INTEGER, ts_nanos INTEGER, "
+                      "thread_id TEXT, target TEXT, module_path TEXT, feedback_log_body TEXT)")
+        (self.root / "sessions").mkdir()
+        self.state = {}
+
+    def session(self, name, *records, folder="sessions", written=NOW):
+        """A session file `thread` = its name, last written at `written` (epoch ms)."""
+        path = self.root / folder / f"{name}.jsonl"
+        path.parent.mkdir(exist_ok=True)
+        path.write_text("\n".join(json.dumps(r) for r in [
+            {"type": "session_meta", "payload": {"id": name}}, *records]) + "\n")
+        os.utime(path, (written / 1000, written / 1000))
+        return path
+
+    def compress(self, path):
+        """What Codex does to a session a week after its last change; it keeps the file's time."""
+        subprocess.run(["zstd", "-q", "--rm", str(path)], check=True)
+
+    def log(self, thread, tier, ts=TS):
+        """What Codex's log says about the requests of `thread`."""
+        body = ("run_sampling_request{turn_id=turn model=gpt-6-astra}: "
+                "auth_mode=Some(Chatgpt) tags_json=" + json.dumps({"service_tier": tier}))
+        with sqlite3.connect(self.root / "logs_2.sqlite") as c:
+            c.execute("INSERT INTO logs VALUES(1,?,0,?,'feedback_tags','codex_core::session::turn',?)",
+                      (int(ts), thread, body))
+
+    def lifted(self):
+        """What the shaping had to add because a counter came out lower than before."""
+        return sum(entry["offset"] for entry in self.state["monotonic"].values())
+
+    def collect(self, now=NOW):
+        """One run through the real lane and the shaping every push goes through."""
+        lane = CodexSpeedLane()
+        with patch("aiobs_collector.lane_codex_speed.time.time", return_value=now / 1000):
+            raw = lane.collect({"AIOBS_CODEX_HOME": str(self.root)}, self.state)
+        samples, self.state = apply_monotonic(raw, {**self.state, "lane:codex-speed:data": lane.state_data})
+        # A series used today has two points at `now`, its day's and its carry; they are equal.
+        latest = {series_key(s.metric, s.labels): s for s in samples if s.metric == TOKENS and s.ts_ms == now}
+        totals = {}
+        for sample in latest.values():
+            totals[sample.labels["speed"]] = totals.get(sample.labels["speed"], 0) + sample.value
+        return totals
+
+    def test_a_session_that_goes_away_and_comes_back_counts_once(self):
+        minute = 60_000
+        closed = [setting("priority"), context("old"), usage(timestamp="2026-09-20T12:00:00Z")]
+        old = self.session("old", *closed, written=NOW - 11 * 86400_000)
+        self.session("same day", setting("priority"), context("other"), usage(timestamp="2026-09-20T13:00:00Z"),
+                     written=NOW - 11 * 86400_000)
+        today = [setting("priority"), context("new")]
+        self.session("new", *today, usage(timestamp="2026-10-01T11:00:00Z"))
+        self.assertEqual(self.collect(), {"fast": 330})
+        # Compressed: the closed day stays, and what was used in the meantime shows up.
+        old.rename(old.with_suffix(".jsonl.zst"))
+        self.session("new", *today, usage(timestamp="2026-10-01T11:00:00Z"),
+                     usage(200, 80, 20, timestamp="2026-10-01T12:05:00Z"))
+        self.assertEqual(self.collect(NOW + 10 * minute), {"fast": 440})
+        # Reopened: only its new request counts, and its closed day keeps the other session too.
+        self.session("old", *closed, usage(200, 80, 20, timestamp="2026-10-01T12:15:00Z"), written=NOW + 15 * minute)
+        self.assertEqual(self.collect(NOW + 20 * minute), {"fast": 550})
+        self.assertEqual(self.lifted(), 0)
+
+    def test_a_day_closes_with_every_session_written_on_it(self):
+        self.session("a", setting("priority"), context(), usage(timestamp="2026-09-30T12:00:00Z"),
+                     written=NOW - 86400_000)
+        self.assertEqual(self.collect(), {"fast": 110})
+        self.assertEqual(self.collect(NOW + 86400_000), {"fast": 110})  # closes 30 September
+        self.assertIn("2026-09-30", self.state["lane:codex-speed:data"]["ledger"]["days"])
+        self.assertEqual(self.lifted(), 0)
+
+    def test_a_clock_set_back_does_not_reopen_a_closed_day(self):
+        path = self.session("a", setting("priority"), context(), usage())
+        self.assertEqual(self.collect(), {"fast": 110})  # closes 29 September
+        path.unlink()
+        self.collect(NOW - 2 * 86400_000)
+        self.assertEqual(self.collect(NOW + 600_000), {"fast": 110})
+        self.assertEqual(self.lifted(), 0)
+
+    def test_a_speed_from_the_log_is_kept_after_codex_has_dropped_it(self):
+        # Codex keeps its log for a few hours; the usage lane prices the open days from these notes.
+        self.session("a", context(), usage(timestamp="2026-10-01T11:00:00Z"))
+        self.log("a", "priority")
+        self.assertEqual(self.collect(), {"fast": 110})
+        with sqlite3.connect(self.root / "logs_2.sqlite") as c:
+            c.execute("DELETE FROM logs")
+        self.collect(NOW + 600_000)
+        kept = read_modes(self.root / "logs_2.sqlite", self.state["lane:codex-speed:data"]["modes"])
+        self.assertEqual(kept["a/turn"][0][2:], ["fast", "subscription"])
+
+    def test_a_missing_sessions_folder_fails_the_run(self):
+        (self.root / "sessions").rmdir()
+        with self.assertRaisesRegex(RuntimeError, "unavailable"):
+            self.collect()
+
+    @unittest.skipUnless(shutil.which("zstd"), "zstd is not installed")
+    def test_the_first_run_reads_compressed_and_archived_sessions(self):
+        for name, folder, compressed in [("a", "sessions", False), ("b", "sessions", True),
+                                         ("c", "archived_sessions", False), ("d", "archived_sessions", True)]:
+            path = self.session(name, setting("priority"), context(name), usage(), folder=folder)
+            if compressed:
+                self.compress(path)
+        self.assertEqual(self.collect(), {"fast": 440})
+
+    @unittest.skipUnless(shutil.which("zstd"), "zstd is not installed")
+    def test_zstd_is_found_with_the_short_path_launchd_gives(self):
+        self.compress(self.session("a", setting("priority"), context(), usage()))
+        with patch.dict(os.environ, {"PATH": "/usr/bin:/bin:/usr/sbin:/sbin"}):
+            self.assertEqual(self.collect(), {"fast": 110})
+
+    def test_a_compressed_session_that_cannot_be_read_fails_the_run(self):
+        # A closed day is never read again, so it must not be closed on half its sessions.
+        self.session("a", context(), usage()).rename(self.root / "sessions" / "a.jsonl.zst")
+        with self.assertRaisesRegex(RuntimeError, "a.jsonl.zst"):
+            self.collect()
+        with patch("shutil.which", return_value=None), self.assertRaisesRegex(RuntimeError, "zstd"):
+            self.collect()
+
+    def test_the_rebuild_does_not_keep_the_old_counters_unknown_speeds(self):
+        self.session("a", setting("priority"), context(), usage())
+        key = hashlib.sha256(json.dumps(["turn", WHEN, [100, 40, 10]]).encode()).hexdigest()
+        self.state = {"lane:codex-speed:data": {"modes": {}, "attributions": {key: [TS, "unknown", "unknown"]}}}
+        self.assertEqual(self.collect(), {"fast": 110})
+
+    def test_a_late_log_entry_does_not_move_usage_already_counted(self):
+        self.session("a", setting("priority"), context(), usage(timestamp="2026-09-30T12:00:00Z"))
+        self.assertEqual(self.collect(), {"fast": 110})
+        self.log("a", "default")
+        self.assertEqual(self.collect(NOW + 600_000), {"fast": 110})
+
+    def test_only_open_days_keep_a_note_per_request(self):
+        self.session("a", setting("priority"), context(), usage(timestamp="2026-09-20T12:00:00Z"),
+                     usage(200, 80, 20, timestamp="2026-10-01T11:00:00Z"))
+        self.assertEqual(self.collect(), {"fast": 220})
+        self.assertEqual(len(self.state["lane:codex-speed:data"]["attributions"]), 1)
 
 
 if __name__ == "__main__":

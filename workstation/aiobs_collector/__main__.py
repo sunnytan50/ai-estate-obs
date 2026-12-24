@@ -2,8 +2,9 @@
 
 Loads config + state, builds the enabled lanes named in `AIOBS_LANES`, runs
 them through the frozen `run_lanes` harness (Task 8), filters what to push
-(or takes everything, under `--backfill`), then either prints the exposition
-(`--dry-run`) or POSTs it to VictoriaMetrics via `push.push_samples` (Task 11).
+(`filter_for_push`; `--backfill` sends history too), then either prints the
+exposition (`--dry-run`) or POSTs it to VictoriaMetrics via
+`push.push_samples` (Task 11).
 
 Between the lanes and the push filter, `monotonic.apply_monotonic` shapes the
 two cumulative metrics so a series can never go down across runs even when
@@ -12,9 +13,8 @@ is the one-off repair for series that had already shrunk (see monotonic.py).
 
 State (`AIOBS_STATE_DIR`) is only written after a successful push: a failed
 push leaves state untouched, so the next cycle simply retries with the same
-baseline. Re-pushing is always safe -- VictoriaMetrics's import endpoint is
-idempotent on identical series+timestamp -- so retrying costs nothing but a
-little wasted bandwidth, never correctness.
+baseline. Sending a point again changes nothing as long as its value has not
+grown: VictoriaMetrics keeps the higher of two values at one timestamp.
 
 Exit codes: 0 = every enabled lane pushed, OR some lane(s) failed to collect
 but the push of whatever data did exist still succeeded (a lane failure is
@@ -45,7 +45,9 @@ from aiobs_collector.lane_codex_limits import CodexLimitsLane, LIMIT_METRICS
 from aiobs_collector.lane_grok_plan import GrokPlanLane, PLAN_METRICS
 from aiobs_collector.lane_tokscale import TokscaleLane, clear_tokscale_graph_cache
 from aiobs_collector.lane_usage import USAGE_METRICS, UsageLane
-from aiobs_collector.monotonic import apply_monotonic, fetch_peaks, seed_offsets_from_peaks
+from aiobs_collector.monotonic import (
+    CUMULATIVE_METRICS, STATE_KEY as MONOTONIC, apply_monotonic, fetch_peaks, seed_offsets_from_peaks, series_key,
+)
 from aiobs_collector.push import push_samples
 from aiobs_collector.receipt import (
     build_receipt,
@@ -69,7 +71,7 @@ _KNOWN_LANES = {"tokscale": TokscaleLane, "openrouter": OpenRouterLane,
 _ALWAYS_PUSH_METRICS = {"aiobs_lane_up", "aiobs_lane_last_success_timestamp"}
 
 # Lanes whose yesterday is recomputed every run until it freezes (see filter_for_push).
-_GRACE_LANES = {"usage", "client-speed"}
+_GRACE_LANES = {"usage", "client-speed", "codex-speed-v2"}
 
 
 class ConfigError(Exception):
@@ -123,7 +125,9 @@ def _lane_for_sample(sample) -> "str | None":
     attribute, do not silently drop."
     """
     if sample.metric in {TOKENS, ALLOWANCE, CREDITS, SPEED_VALUE}:
-        return "codex-speed"
+        # Not "codex-speed": the push mark stored under that name belongs to the counters
+        # these replaced, and would hold back their whole rebuilt history as already sent.
+        return "codex-speed-v2"
     if sample.metric in CLIENT_SPEED_METRICS:
         return "client-speed"
     if sample.metric in USAGE_METRICS:
@@ -163,10 +167,13 @@ def _past_day_tallies(samples, today_start_ms):
 
 
 def filter_for_push(samples: list, state: dict, now_ms: int, backfill: bool) -> list:
-    """Select which of this run's samples to actually push.
+    """Select which of this run's samples to actually push. `state` is the run's
+    own, after `apply_monotonic`: the push marks plus each series' offset.
 
-    `--backfill` pushes everything, unconditionally -- the escape hatch for
-    "just send it all," always safe because VM's import is idempotent.
+    `--backfill` ignores the marks and sends all history, with one exception: the
+    days already sent of a series that carries an offset. The offset is added to
+    every sample, so sending them again would lift the past by all that the source
+    has forgotten since, and VM keeps the higher value for good.
 
     Otherwise: today's samples (`ts_ms >= local midnight`) and the harness's
     own lane-health samples always go, matching the contract's "always
@@ -187,7 +194,14 @@ def filter_for_push(samples: list, state: dict, now_ms: int, backfill: bool) -> 
     re-push can only raise yesterday's point.
     """
     if backfill:
-        return list(samples)
+        shaped = state.get(MONOTONIC) or {}
+
+        def sent_with_another_offset(sample):
+            return (sample.metric in CUMULATIVE_METRICS
+                    and sample.ts_ms <= state.get(f"push:{_lane_for_sample(sample)}:max_ts_ms", -1)
+                    and (shaped.get(series_key(sample.metric, sample.labels)) or {}).get("offset"))
+
+        return [sample for sample in samples if not sent_with_another_offset(sample)]
 
     today_start_ms = _local_midnight_ms(now_ms)
     yesterday_start_ms = _local_midnight_ms(today_start_ms - 1)
@@ -199,11 +213,7 @@ def filter_for_push(samples: list, state: dict, now_ms: int, backfill: bool) -> 
             selected.append(sample)
             continue
         lane = _lane_for_sample(sample)
-        # A request spanning Dubai midnight can arrive after the first
-        # day-end push. Refresh just the corresponding Astra speed rows
-        # while the usage ledger still treats yesterday as provisional.
-        astra_speed = lane == "codex-speed" and sample.labels.get("model") == "gpt-6.3-astra"
-        if lane is None or ((lane in _GRACE_LANES or astra_speed) and sample.ts_ms >= yesterday_start_ms):
+        if lane is None or (lane in _GRACE_LANES and sample.ts_ms >= yesterday_start_ms):
             selected.append(sample)
             continue
         high_water_ts = state.get(f"push:{lane}:max_ts_ms")
@@ -408,7 +418,8 @@ def _parse_args(argv):
     )
     parser.add_argument("--config", required=True, help="path to estate.env")
     parser.add_argument(
-        "--backfill", action="store_true", help="push all history, ignoring the push-dedupe state"
+        "--backfill", action="store_true",
+        help="for the first run: push all history, except days already sent of a series that carries an offset"
     )
     parser.add_argument(
         "--dry-run", action="store_true", help="print the exposition instead of pushing; no state write"
@@ -485,7 +496,7 @@ def main(argv=None) -> int:
     # the raw values, or the offset would be folded into next run's raw and
     # applied twice.
     samples, new_state = apply_monotonic(raw_samples, new_state)
-    to_push = filter_for_push(samples, state, now_ms, backfill=args.backfill)
+    to_push = filter_for_push(samples, new_state, now_ms, backfill=args.backfill)
 
     if args.dry_run:
         exposition = render_exposition(to_push)

@@ -87,10 +87,10 @@ BUILTIN_VARS = {
     "__name",
 }
 
-COUNTER_METRICS = ("aiobs_tokens_total", "aiobs_cost_usd_total", "aiobs_codex_speed_tokens_total",
-                   "aiobs_codex_allowance_estimate_total", "aiobs_codex_purchased_credits_estimate_total",
+COUNTER_METRICS = ("aiobs_tokens_total", "aiobs_cost_usd_total", "aiobs_codex_speed_tokens_v2_total",
+                   "aiobs_codex_allowance_estimate_v2_total", "aiobs_codex_purchased_credits_estimate_v2_total",
                    "aiobs_usage_tokens_total", "aiobs_list_value_usd_total", "aiobs_list_value_fallback_usd_total",
-                   "aiobs_codex_speed_value_usd_total", "aiobs_client_speed_value_usd_total",
+                   "aiobs_codex_speed_value_usd_v2_total", "aiobs_client_speed_value_usd_total",
                    "aiobs_client_speed_tokens_total")
 # Every model id the metrics held on 2026-12-23, by client. A new one only has to be added here when it is odd: the
 # tests on prices.TABLE cover each model that gets a price.
@@ -663,7 +663,7 @@ class TestEstateDashboard(unittest.TestCase):
     VALUE_BY = '(sum by ({0})(period(list_value_usd)) or sum by ({0})(period(cost_usd{{provider="openrouter"}})))'
     TOKENS_BY = '(sum by ({0})(period(usage_tokens)) or sum by ({0})(period(tokens{{provider="openrouter"}})))'
     # Where the speeds may be used: the speed feed and the usage feed agree on a model's Codex tokens to within 5%.
-    AGREE = ('(abs(sum by (model)(period(codex_speed_tokens{provider="codex"}))'
+    AGREE = ('(abs(sum by (model)(period(codex_speed_tokens_v2{provider="codex"}))'
              ' / on(model) sum by (model)(period(usage_tokens{provider="codex"})) - 1) < 0.05)')
 
     def setUp(self):
@@ -864,7 +864,7 @@ class TestEstateDashboard(unittest.TestCase):
     def test_every_client_has_a_table_of_its_own(self):
         builder = _builder()
         self.assertEqual(set(CLIENT_TABLES), set(IN_USE))
-        feeds = {"codex": {"codex_speed_value_usd", "codex_speed_tokens", "list_value_usd", "usage_tokens"},
+        feeds = {"codex": {"codex_speed_value_usd_v2", "codex_speed_tokens_v2", "list_value_usd", "usage_tokens"},
                  "claude-code": {"client_speed_value_usd", "list_value_usd", "usage_tokens"},
                  "droid": {"client_speed_value_usd", "list_value_usd", "usage_tokens"},
                  "openrouter": {"cost_usd", "tokens"}}
@@ -905,11 +905,11 @@ class TestEstateDashboard(unittest.TestCase):
         self.assertNotIn('"ultrafast","fast"', self._short(SPEED_TABLES["codex"]))
 
     def test_codex_speeds_only_split_amounts_they_agree_with(self):
-        # The speed feed counts a session again when Codex reopens it (GPT-6 Astra read 59% high in December 2026), so
-        # it may only weigh the usage feed's figures, and only where the two agree.
-        for title, weight, amount in ((SPEED_TABLES["codex"], "codex_speed_value_usd", "list_value_usd"),
-                                      ("API value by speed", "codex_speed_value_usd", "list_value_usd"),
-                                      ("Codex tokens by speed", "codex_speed_tokens", "usage_tokens")):
+        # Sessions deleted before the speed feed was rebuilt are missing from it (58% of GPT-6.2 Astra on 17 Nov 2026),
+        # so it may only weigh the usage feed's figures, and only where the two agree.
+        for title, weight, amount in ((SPEED_TABLES["codex"], "codex_speed_value_usd_v2", "list_value_usd"),
+                                      ("API value by speed", "codex_speed_value_usd_v2", "list_value_usd"),
+                                      ("Codex tokens by speed", "codex_speed_tokens_v2", "usage_tokens")):
             short = self._short(title)
             by = 'sum by (model{})(period({}{{provider="codex"{}}}))'.format
             whole, split = by("", amount, ""), by(",speed", weight, "")
@@ -953,7 +953,7 @@ class TestEstateDashboard(unittest.TestCase):
                          f' or label_set({estimate},"part","estimate")))')
         by_speed = self._short("API value by speed")
         self.assertIn('client_speed_value_usd{provider=~"claude-code|droid"}', by_speed)
-        self.assertIn('codex_speed_value_usd{provider="codex"}', by_speed)
+        self.assertIn('codex_speed_value_usd_v2{provider="codex"}', by_speed)
         both = lambda *parts: [({"model": model, "part": part}, number) for model, *numbers in (
             ("Small", 30, 10), ("Big", 500, 100)) for part, number in zip(parts, numbers)]
         self.assertEqual(_rows(self._titled("All models"), both("value", "millions")), [
@@ -1072,8 +1072,8 @@ class TestEstateDashboard(unittest.TestCase):
 
     def test_no_estimate_panels_remain(self):
         for panel, expr in _exprs(self.dash):
-            self.assertNotIn("aiobs_codex_allowance_estimate_total", expr, f"panel {panel['id']}")
-            self.assertNotIn("aiobs_codex_purchased_credits_estimate_total", expr, f"panel {panel['id']}")
+            self.assertNotIn("aiobs_codex_allowance_estimate", expr, f"panel {panel['id']}")
+            self.assertNotIn("aiobs_codex_purchased_credits_estimate", expr, f"panel {panel['id']}")
 
     def test_default_period_is_this_month(self):
         self.assertEqual(self.dash["time"], {"from": "now/M", "to": "now"})

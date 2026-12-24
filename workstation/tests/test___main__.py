@@ -596,6 +596,21 @@ class MainEntrypointTests(unittest.TestCase):
         backfill_samples = mock_push.call_args[0][1]
         self.assertIn(fake_samples[0], backfill_samples)
 
+    def test_backfill_leaves_the_past_alone_in_the_very_run_the_source_shrank(self):
+        state_dir = os.path.join(self.tmp, "state")
+        labels = {"provider": "codex", "model": "m", "kind": "input", "origin": "client"}
+        past, now = _local_ms(2020, 1, 1, 23, 59, 59), int(datetime.now().timestamp() * 1000)
+        shrunk = [Sample("aiobs_tokens_total", labels, 90.0, past), Sample("aiobs_tokens_total", labels, 100.0, now)]
+        config = _write_config(os.path.join(self.tmp, "estate.env"), AIOBS_LANES="tokscale", AIOBS_STATE_DIR=state_dir)
+        save_state(state_dir, {"push:tokscale:max_ts_ms": past, "push:tokscale:max_ts_count": 1, "monotonic": {
+            main_mod.series_key("aiobs_tokens_total", labels): {"raw": 150.0, "offset": 0.0}}})
+        with patch.dict("aiobs_collector.__main__._KNOWN_LANES", {"tokscale": _fake_lane_class("tokscale", shrunk)},
+                        clear=True), patch("aiobs_collector.__main__.push_samples") as push:
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(main_mod.main(["--config", config, "--backfill"]), 0)
+        sent = [(s.ts_ms, s.value) for s in push.call_args[0][1] if s.metric == "aiobs_tokens_total"]
+        self.assertEqual(sent, [(now, 150.0)])
+
     def test_second_run_does_not_repush_a_day_already_pushed_by_the_first(self):
         # tokscale-style lane: re-emits its FULL history every call (no
         # incremental fetch), the way the real TokscaleLane does. Simulates
@@ -793,6 +808,30 @@ class UsageGraceWindowTests(unittest.TestCase):
                  self.value("aiobs_tokens_total", 2.0, self.YESTERDAY_END)]
         pushed = main_mod.filter_for_push(later, state, self.TODAY0 + 15 * 60_000, backfill=False)
         self.assertEqual(pushed, [])
+
+    def test_the_rebuilt_codex_speed_history_goes_out_in_full_once(self):
+        # The old counters' mark says every past day was sent; the rebuilt ones start their own.
+        from aiobs_collector.lane_codex_speed import TOKENS
+        history = [self.value(TOKENS, 1.0, self.DAY_BEFORE_END), self.value(TOKENS, 2.0, self.YESTERDAY_END)]
+        state = {"push:codex-speed:max_ts_ms": self.YESTERDAY_END, "push:codex-speed:max_ts_count": 9}
+        now = self.TODAY0 + 5 * 60_000
+        self.assertEqual(main_mod.filter_for_push(history, state, now, backfill=False), history)
+        state = main_mod.compute_push_state(history, state, now)
+        # From then on only yesterday, for every model: a request can still arrive for it.
+        self.assertEqual(main_mod.filter_for_push(history, state, now + 600_000, backfill=False), history[1:])
+
+    def test_backfill_leaves_sent_days_of_a_corrected_series_alone(self):
+        # Stored past days carry the correction of their own time. Adding today's raised 24 Oct
+        # to 17 Nov 2026 three times over, and VictoriaMetrics keeps the higher value.
+        from aiobs_collector.monotonic import STATE_KEY, series_key
+        labels = {"provider": "codex", "model": "m", "origin": "client"}
+        shaped = [self.value("aiobs_tokens_total", v, ts) for v, ts in
+                  ((150.0, self.DAY_BEFORE_END), (180.0, self.YESTERDAY_END), (200.0, self.TODAY0 + 1))]
+        for offset, sent in ((50.0, shaped[2:]), (0.0, shaped)):
+            with self.subTest(offset=offset):
+                state = {"push:tokscale:max_ts_ms": self.YESTERDAY_END, "push:tokscale:max_ts_count": 1,
+                         STATE_KEY: {series_key("aiobs_tokens_total", labels): {"raw": 150.0, "offset": offset}}}
+                self.assertEqual(main_mod.filter_for_push(shaped, state, self.TODAY0 + 60_000, backfill=True), sent)
 
     def test_midnight_rollover_through_the_real_lane_and_harness(self):
         # usage lane -> apply_monotonic -> filter_for_push -> compute_push_state, across midnight.

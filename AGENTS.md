@@ -15,7 +15,7 @@ Rules for any agent (Claude, Droid, Codex) working in this repository. Global co
 - Dashboard dollars are API list-price value from the `usage` lane (`workstation/aiobs_collector/prices.py`). Never edit a price entry to correct the past; add a new entry with a later `since`. Frozen days are never re-pushed.
 
 ## Tests
-- Run the full suite from `workstation/` before any deploy: `python3 -m unittest discover -s tests` (418 tests on 2026-12-23). It must pass.
+- Run the full suite from `workstation/` before any deploy: `python3 -m unittest discover -s tests` (445 tests on 2026-12-24). It must pass.
 
 ## Deploy
 - Dashboards only: `rsync -az hub/grafana/dashboards/ remy-bot:/opt/observability/grafana/dashboards/`. Grafana re-reads provisioned files within ~10 s; no restart.
@@ -48,3 +48,5 @@ Rules for any agent (Claude, Droid, Codex) working in this repository. Global co
 - 2026-12-21: Owner asked to add Opus 5.6, include Droid and bring everything else up to date, and to polish the dashboard on phone and desktop. Added Opus 5.6, Sonnet 5.6 and Gemini 4 official rates, everyday names, and fewer, combined summary cards. Version 45 is live. Query rules, frozen days and schedule unchanged. Owner then authorized the commit and push, which also carried the 12-11 Dubai-day changes. See `docs/handoffs/2026-12-21-opus56-and-phone-layout.md`.
 
 - 2026-12-23: Owner asked for a new pass over the dashboard: polished, easy for a person to read, no overflow in any table, fast, and every Droid model, every Claude Code model, every CLI, and Codex through the ChatGPT app and the CLI counted; then a review, its findings fixed, and a commit and push. Done on all three pages. Choices made in that pass: the Client and Model filters take one choice at a time (several were lost on a touch screen), Codex speeds read "n/a" where the speed counter disagrees with the usage lane, and bars follow the length of the period. Standard, Fast and Ultrafast stay visible. Prices, frozen days, the collector and its schedule unchanged. See `docs/handoffs/2026-12-23-dashboard-redesign.md`.
+
+- 2026-12-23: Owner: "Fix the counter" (the Codex speed counter), so that the missing speeds show again. The `codex-speed` lane now reads compressed sessions too, closes a day after two days, and takes a speed the log missed from the session's own setting; its history was rebuilt once under new names (`_v2`). `--backfill` leaves days already sent of a corrected counter alone. Prices, frozen days of the `usage` lane and the schedule unchanged. See `docs/handoffs/2026-12-23-codex-speed-counter.md`.

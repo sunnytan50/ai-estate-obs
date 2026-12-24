@@ -29,9 +29,10 @@ runs whatever the source does (max(raw_new, raw_old) + offset >= raw_old +
 offset), and growth after a shrink counts one-to-one. Only the two
 cumulative metrics are shaped; gauges pass through untouched.
 
-`--backfill` re-emits history with the offset applied too. VictoriaMetrics
-already holds those timestamps, so the past stays as it was recorded and
-only what is new takes the shape. Persistence of `monotonic` follows the
+`--backfill` re-emits history with the offset applied too, so it must leave
+out the days already sent of any series that has one (`filter_for_push`):
+those carry the offset of their own time, and VictoriaMetrics keeps the
+higher of two values at one timestamp. Persistence of `monotonic` follows the
 rest of the state: written only after a successful push. A failed push
 leaves the previous `raw` as the baseline, which is still safe -- a drop
 measured against an older baseline banks at least as much, never less.
@@ -51,10 +52,10 @@ import urllib.request
 from aiobs_collector.core import Sample
 
 CUMULATIVE_METRICS = frozenset({
-    "aiobs_tokens_total", "aiobs_cost_usd_total", "aiobs_codex_speed_tokens_total",
-    "aiobs_codex_allowance_estimate_total", "aiobs_codex_purchased_credits_estimate_total",
+    "aiobs_tokens_total", "aiobs_cost_usd_total", "aiobs_codex_speed_tokens_v2_total",
+    "aiobs_codex_allowance_estimate_v2_total", "aiobs_codex_purchased_credits_estimate_v2_total",
     "aiobs_usage_tokens_total", "aiobs_list_value_usd_total", "aiobs_list_value_fallback_usd_total",
-    "aiobs_codex_speed_value_usd_total",
+    "aiobs_codex_speed_value_usd_v2_total",
     "aiobs_client_speed_value_usd_total", "aiobs_client_speed_tokens_total",
 })
 STATE_KEY = "monotonic"
